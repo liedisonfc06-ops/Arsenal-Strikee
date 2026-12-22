@@ -48,7 +48,7 @@
   const launcher = document.createElement("button");
   launcher.type = "button";
   launcher.textContent = "⚙ Configurações";
-  launcher.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99998;background:#a8d94e;color:#10180d;border:2px solid #20352a;border-radius:9px;padding:12px 16px;font:bold 14px Arial;cursor:pointer";
+  launcher.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99998;background:#a8d94e !important;background-color:#a8d94e !important;color:#10180d !important;border:2px solid #20352a;border-radius:9px;padding:12px 16px;font:bold 14px Arial;cursor:pointer;box-shadow:0 3px 12px #0009";
   launcher.addEventListener("click", open);
   document.body.appendChild(launcher);
   document.addEventListener("keydown", e => {

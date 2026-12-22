@@ -1,0 +1,38 @@
+name: Conectar menu de configurações
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  conectar-menu:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Conectar settings.js ao jogo
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text(encoding="utf-8")
+          tag = '<script src="settings.js"></script>'
+          if tag not in s:
+              if "</body>" not in s:
+                  raise SystemExit("Não encontrei </body> em index.html")
+              s = s.replace("</body>", tag + "\n</body>", 1)
+              p.write_text(s, encoding="utf-8")
+              print("Menu conectado.")
+          else:
+              print("Menu já estava conectado; nenhuma alteração necessária.")
+          PY
+      - name: Salvar alteração no GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Nada para salvar."
+          else
+            git commit -m "Connect settings menu to game"
+            git push
+          fi

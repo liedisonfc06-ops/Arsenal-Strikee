@@ -45,6 +45,18 @@
   root.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => render(b.dataset.tab)));
   root.querySelector("#as-close").addEventListener("click", close);
   root.querySelector("#as-reset").addEventListener("click", () => { settings = { ...defaults }; save(); render(root.querySelector("nav button.active").dataset.tab); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); root.style.display === "flex" ? close() : open(); } });
+  const launcher = document.createElement("button");
+  launcher.type = "button";
+  launcher.textContent = "⚙ Configurações";
+  launcher.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:99998;background:#a8d94e;color:#10180d;border:2px solid #20352a;border-radius:9px;padding:12px 16px;font:bold 14px Arial;cursor:pointer";
+  launcher.addEventListener("click", open);
+  document.body.appendChild(launcher);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      root.style.display === "flex" ? close() : open();
+    }
+  }, true);
   window.arsenalSettings = { open, close, get: () => ({ ...settings }) };
 })();

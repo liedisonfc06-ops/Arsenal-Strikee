@@ -642,7 +642,7 @@ C.position.set(0,501.2,3.4);C.rotation.set(0,0,0);gunV.visible=false;
 ui.innerHTML=`<div class=bx style="left:2vw;top:3vh">🪖 ${window.NICK||'VOCÊ'}<br><small>PASSE DE BATALHA · T1</small></div><div class=bx style="right:2vw;top:3vh">🪙 1.500  ⚙️</div>
 ${[['vale','🌲 Vale'],['cidade','🏘️ Cidade']].map(([k,n],i)=>`<button id=b_mp${i} style="right:${i?2:14.2}vw;bottom:21vh;width:11.8vw;${mapaSel===k?'border:3px solid #ffb020':''}">${n}</button>`).join('')}<button style="right:2vw;bottom:31vh;width:24vw" id=b_tr>🎯 TREINAMENTO</button><button style="right:2vw;bottom:40vh;width:9.6vw;padding-left:0;padding-right:0" id=b_mm>🗺️ ${mapa2==='lw'?'WOLF':'ANTIGO'}</button><button style="right:12vw;bottom:40vh;width:14vw" id=b_v2>⚔️ 2 vs 2</button><button class=play id=b_play>▶ JOGAR<small>BATTLE ROYALE · ${mapaSel==='cidade'?'CIDADE':'VALE'}</small></button>
 ${['MISSÃO','LOJA','EVENTOS','SKINS'].map((t,i)=>`<button style="left:${i*16+2}vw;bottom:2vh;width:15vw" id=b_t${i}>${t}</button>`).join('')}<div id=b_note style="left:2vw;bottom:13vh"></div>`;
-[0,1].forEach(i=>$b('mp'+i).onclick=()=>{mapaSel=i?'cidade':'vale';try{localStorage.setItem('mapa',mapaSel)}catch(e){}lobby()});$b('play').onclick=start;$b('mm').onclick=()=>{mapa2=mapa2==='lw'?'mc':'lw';try{localStorage.setItem('mapa2',mapa2)}catch(e){}lobby()};window.botoesAparelho&&botoesAparelho(ui);{const q=document.createElement('button');q.textContent='🔥 4 vs 4 · DUST 2';q.style.cssText='right:2vw;bottom:49vh;width:24vw';q.onclick=()=>duelo4();ui.append(q)}$b('tr').onclick=treinar;$b('v2').onclick=duelo;for(const i of[1,2])$b('t'+i).onclick=()=>$b('note').textContent='Em breve!';$b('t0').onclick=mission;
+[0,1].forEach(i=>$b('mp'+i).onclick=()=>{mapaSel=i?'cidade':'vale';try{localStorage.setItem('mapa',mapaSel)}catch(e){}lobby()});$b('play').onclick=start;$b('mm').onclick=()=>{mapa2=mapa2==='lw'?'mc':'lw';try{localStorage.setItem('mapa2',mapa2)}catch(e){}lobby()};window.botoesAparelho&&botoesAparelho(ui);{const q=document.createElement('button');q.textContent='🔥 4 vs 4 · DUST 2';q.style.cssText='right:2vw;bottom:49vh;width:24vw';q.onclick=()=>duelo4();ui.append(q)}{const q=document.createElement('button');q.textContent='🤺 X1 · DUST 2';q.style.cssText='left:2vw;top:calc(18vh + 52px);width:24vw;padding:12px';q.onclick=()=>duelo1();ui.append(q)}$b('tr').onclick=treinar;$b('v2').onclick=duelo;for(const i of[1,2])$b('t'+i).onclick=()=>$b('note').textContent='Em breve!';$b('t0').onclick=mission;
 $b('t3').onclick=skinsTela}
 const SKINS=[['akai','AKAI','NÔMADE'],['ch15','CH15','URBANO'],['hl','CONSCRITO','MILITAR'],['swat','SWAT','TÁTICO'],['eve','EVE','PIRATA ESPACIAL'],['gato','GATO','FELINO'],['goku','GOKU','SAIYAJIN'],['rouk','ROUK','EM CHAMAS'],['rubro','RUBRO','RUBRO-NEGRO'],['miles','MILES','HOMEM-ARANHA'],['harley','HARLEY','ARLEQUINA'],['itachi','ITACHI','AKATSUKI'],['pgl','PGL','CAMPEÃO']],fotos={};
 function foto(k){if(fotos[k])return fotos[k];Q.background=new THREE.Color(0x1d252e);const u=soldier(0xffffff,k);u.g.position.set(20,500,0);anim(u,0,.016,false);
@@ -947,12 +947,14 @@ const caminho=(de,para)=>{const s=cel(de),f=cel(para),ant=new Int32Array(nx*nz).
 g.visible=false;Q.add(g);M4={g,piso:chao,preso,raio,caminho};aviso('');if(mode==='lobby')ok()},
 e=>{if(e.total)aviso('Carregando Dust 2… '+Math.round(e.loaded/e.total*100)+'%')},()=>{M4=undefined;aviso('Não achei o arquivo dust2.glb no site.')})}
 let arma4='akm',roupas4;
-function duelo4(){carregar4(()=>rodada4([0,0],1))}
-function rodada4(placar,num){clearMatch();v2={t:0,fim:0,quatro:true,espera:5,M:M4,placar,num};navAtual();M4.g.visible=true;domo.visible=false;sun.castShadow=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;C.fov=75;C.updateProjectionMatrix();mode='play';log=[];fire=false;AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
+let tamD2=4; // jogadores por time no Dust 2: 4 = 4 vs 4, 1 = x1
+function duelo4(){tamD2=4;carregar4(()=>rodada4([0,0],1))}
+function duelo1(){tamD2=1;carregar4(()=>rodada4([0,0],1))}
+function rodada4(placar,num){clearMatch();const x1=tamD2===1;v2={t:0,fim:0,quatro:true,x1,espera:5,M:M4,placar,num};navAtual();M4.g.visible=true;domo.visible=false;sun.castShadow=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;C.fov=75;C.updateProjectionMatrix();mode='play';log=[];fire=false;AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
 const nasce=(u,x,z,yaw)=>{u.g.position.set(x,M4.piso(x,z,Y0+16),z);u.g.rotation.y=yaw};
 P2=soldier(0xffffff,skinSel);P2.name=window.NICK||'Você';Object.assign(P2,{k:0,air:null,yaw:-.9,pitch:0,vy:0,jy:0,t:0});give(P2,arma4);nasce(P2,-33,45,2.25);
-const roupas=num===1||!roupas4?(roupas4=mistura()):roupas4;bots=['Rocha','Lince','Falcão','Inimigo 1','Inimigo 2','Inimigo 3','Inimigo 4'].map((n,i)=>{const amigo=i<3,b=soldier(amigo?0xc4deff:0xffc4bc,roupas[i%roupas.length]);b.name=n;b.amigo=amigo;give(b,pick(['akm','mk18','smg']));
-if(amigo)nasce(b,[-35,-31,-29][i],45,2.25);else nasce(b,[33,34.5,36,37][i-3],-40,-.9);anim(b,0,.016,false);return b});
+const roupas=num===1||!roupas4?(roupas4=mistura()):roupas4;bots=(x1?['Inimigo']:['Rocha','Lince','Falcão','Inimigo 1','Inimigo 2','Inimigo 3','Inimigo 4']).map((n,i)=>{const amigo=!x1&&i<3,b=soldier(amigo?0xc4deff:0xffc4bc,roupas[i%roupas.length]);b.name=n;b.amigo=amigo;give(b,pick(['akm','mk18','smg']));
+if(amigo)nasce(b,[-35,-31,-29][i],45,2.25);else nasce(b,x1?34:[33,34.5,36,37][i-3],-40,-.9);anim(b,0,.016,false);return b});
 ui.innerHTML=`<div id=b_dmg style="inset:0;background:#c00;opacity:0"></div><div id=b_x style="left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px">+</div><div id=b_top style="left:50%;top:10px;transform:translateX(-50%);text-align:center;white-space:pre"></div>
 <div id=b_cont style="left:50%;top:18%;transform:translateX(-50%);font-size:90px;text-align:center"></div><div id=b_sel style="left:50%;top:64%;transform:translateX(-50%);display:flex;gap:6px">${ARMAS.map((k,i)=>`<button class=bx style="position:static" id=b_w${i}>${i+1} ${G[k].n}</button>`).join('')}</div>
 <div id=b_hud style="left:50%;bottom:14px;transform:translateX(-50%);text-align:center;white-space:pre"></div><div id=b_tip style="left:50%;top:58%;transform:translateX(-50%)"></div><button id=b_out style="right:12px;top:12px">✕ Sair (L)</button><div style="left:12px;bottom:6px;font-size:10px">Mapa: Neo_minigan (Sketchfab) · CC BY 4.0</div>`;
@@ -961,20 +963,20 @@ function tick4(dt){const d=v2;if(d.fim)return;d.t+=dt;const antes=d.t<d.espera;
 if(antes){for(const k in K2)K2[k]=false;fire=false;if(P2.w)arma4=P2.w}
 drops.forEach(o=>Q.remove(o.g));drops=[];
 $b('cont').textContent=antes?1+(d.t|0):d.t<d.espera+1?'VAI!':'';$b('sel').style.display=antes?'flex':'none';
-if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const a=v.g.position;C.position.set(a.x,a.y+2.4,a.z);C.rotation.set(-.25,v.g.rotation.y+Math.PI,0)}gunV.visible=false;$b('tip').textContent='Você caiu · assistindo seu time'}
+if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const a=v.g.position;C.position.set(a.x,a.y+2.4,a.z);C.rotation.set(-.25,v.g.rotation.y+Math.PI,0)}gunV.visible=false;$b('tip').textContent=d.x1?'Você caiu':'Você caiu · assistindo seu time'}
 flash.intensity*=.6;
 for(const b of bots){if(d.fim||v2!==d)return;if(b.hp<=0){botTick(b,dt);continue}
 if(antes){anim(b,0,dt,false);continue}
 iaTime(b,dt)}
 if(v2!==d)return;
 $b('dmg').style.opacity*=.9;const nos=(P2.hp>0?1:0)+bots.filter(b=>b.amigo&&b.hp>0).length,eles=bots.filter(b=>!b.amigo&&b.hp>0).length;
-$b('top').textContent=`SEU TIME  ${d.placar[0]}  x  ${d.placar[1]}  INIMIGOS\nRodada ${d.num} · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`;
+$b('top').textContent=d.x1?`VOCÊ  ${d.placar[0]}  x  ${d.placar[1]}  ${bots[0].name.toUpperCase()}\nX1 · Rodada ${d.num} · vence quem fizer 4\n${log.join('\n')}`:`SEU TIME  ${d.placar[0]}  x  ${d.placar[1]}  INIMIGOS\nRodada ${d.num} · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`;
 $b('hud').textContent=`❤ ${Math.max(0,Math.ceil(P2.hp))}   ${G[P2.w].n} ${P2.mag}/${G[P2.w].mag}`;
 if(!nos||!eles)fimRodada(d,nos>0)}
 function fimRodada(d,ganhou){d.fim=1;fire=false;const pl=d.placar.slice();pl[ganhou?0:1]++;const acabou=pl[0]>=4||pl[1]>=4;
 $b('cont').innerHTML=`<div style="position:static;font-size:34px">${acabou?(ganhou?'🏆 Vitória!':'Derrota'):(ganhou?'Rodada vencida':'Rodada perdida')}<br>${pl[0]} x ${pl[1]}</div>`;$b('sel').style.display='none';
 if(!acabou){setTimeout(()=>{if(v2===d)rodada4(pl,d.num+1)},3000);return}
-mode='over';document.exitPointerLock();ui.innerHTML=`<div class=bx style="left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;text-align:center">${ganhou?'🏆 Vitória!':'Derrota'}<br>${pl[0]} x ${pl[1]}</div><button id=b_de style="left:30%;top:58%">Jogar de novo</button><button id=b_back style="left:55%;top:58%">Voltar ao lobby</button>`;$b('de').onclick=duelo4;$b('back').onclick=lobby}
+mode='over';document.exitPointerLock();ui.innerHTML=`<div class=bx style="left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;text-align:center">${ganhou?'🏆 Vitória!':'Derrota'}<br>${pl[0]} x ${pl[1]}</div><button id=b_de style="left:30%;top:58%">Jogar de novo</button><button id=b_back style="left:55%;top:58%">Voltar ao lobby</button>`;$b('de').onclick=d.x1?duelo1:duelo4;$b('back').onclick=lobby}
 // ===== treinamento =====
 const CX=380,ARMAS=['pistola','akm','mk18','smg','charlton','dmr','escopeta'];
 const zero=()=>st={ef:0,arm:0,r:[0,0,0],log:[]};
@@ -1019,7 +1021,7 @@ if(u.hp<=0)return;const a=Math.min(u.arm,d*.6);u.arm-=a;u.hp-=d-a;$b('dmg').styl
 const tiro0=fireGun;fireGun=(u,dir)=>{if(net&&u===P2){const a=eyeY(u),b=a.clone().addScaledVector(dir,cover(a,dir,G[u.w].r*1.4));send({t:'fire',a:a.toArray(),b:b.toArray()})}tiro0(u,dir)};
 const bot0=botTick;botTick=(b,dt)=>{if(!b.remote||b.dead)return bot0(b,dt);const p=b.g.position,ox=p.x,oz=p.z;p.lerp(b.to,Math.min(1,dt*14));b.g.rotation.y=b.ry;anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,false)};
 const tick0=playerTick;playerTick=dt=>{if(net&&P2.hp<=0){$b('tip').textContent='Eliminado! Voltando em 3s';return}tick0(dt)};
-// ===== multiplayer: sala com ID de 4 dígitos (até 4 pessoas), o dono da sala comanda a partida =====
+// ===== multiplayer: sala com ID de 4 dígitos (até 4 pessoas; 2 no x1), o dono da sala comanda a partida =====
 const MP={papel:null,peer:null,conns:new Map(),host:null,sala:null,eu:'dono',pendente:null,espera:0};
 const PRE='arsenal-strike-sala-',limpa=t=>String(t||'').replace(/[<>&"'`]/g,'').trim().slice(0,16),num=v=>Number.isFinite(v)?v:0;
 const mpCss=document.createElement('style');mpCss.textContent=`
@@ -1036,15 +1038,15 @@ const mpSome=()=>{const d=document.getElementById('mp');d&&d.remove()};
 const mpErro=m=>{const e=document.querySelector('#mp .erro');e&&(e.textContent=m)};
 function mpSair(){window.salaMapa=null;const p=MP.peer;MP.papel=null;MP.peer=null;MP.conns.clear();MP.host=null;MP.sala=null;MP.pendente=null;clearInterval(MP.espera);p&&p.destroy();mpSome()}
 function comPeer(ok){if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>mpErro('Não consegui carregar o multiplayer. Confira a internet.');document.head.append(s)}
-const temMapa=modo=>modo===4?!!M4:!!(qualMapa()==='lw'?ML:M2);
-function quandoMapa(modo,ok){const pede=()=>modo===4?carregar4(()=>{}):(qualMapa()==='lw'?carregarLW:carregarMapa)(()=>{});if(temMapa(modo))return ok();pede();clearInterval(MP.espera);MP.espera=setInterval(()=>{if(temMapa(modo)){clearInterval(MP.espera);ok()}else if((modo===4?M4:qualMapa()==='lw'?ML:M2)===undefined){clearInterval(MP.espera);mpErro('Não achei o arquivo '+(modo===4?'dust2':qualMapa()==='lw'?'lonewolf2v2':'mapa2v2')+'.glb no site.')}},250)}
+const temMapa=modo=>modo!==2?!!M4:!!(qualMapa()==='lw'?ML:M2);
+function quandoMapa(modo,ok){const pede=()=>modo!==2?carregar4(()=>{}):(qualMapa()==='lw'?carregarLW:carregarMapa)(()=>{});if(temMapa(modo))return ok();pede();clearInterval(MP.espera);MP.espera=setInterval(()=>{if(temMapa(modo)){clearInterval(MP.espera);ok()}else if((modo!==2?M4:qualMapa()==='lw'?ML:M2)===undefined){clearInterval(MP.espera);mpErro('Não achei o arquivo '+(modo!==2?'dust2':qualMapa()==='lw'?'lonewolf2v2':'mapa2v2')+'.glb no site.')}},250)}
 function mpMenu(){mpSair();mpPainel(`<h2>MULTIPLAYER</h2><div class=l>
 <div class=col><b>CRIAR SALA</b><label>Nome da sala</label><input id=mp_n maxlength=16 value="Sala de ${limpa(window.NICK)||'jogador'}">
-<label>Modo</label><div class=l><button id=mp_4 class=ok>4 vs 4 · Dust 2</button><button id=mp_mc>2 vs 2 · Mapa antigo</button><button id=mp_lw>2 vs 2 · Lone Wolf</button></div><div class=l><button id=mp_c class=ok>CRIAR SALA</button></div></div>
+<label>Modo</label><div class=l><button id=mp_4 class=ok>4 vs 4 · Dust 2</button><button id=mp_1>X1 · Dust 2</button><button id=mp_mc>2 vs 2 · Mapa antigo</button><button id=mp_lw>2 vs 2 · Lone Wolf</button></div><div class=l><button id=mp_c class=ok>CRIAR SALA</button></div></div>
 <div class=col><b>ENTRAR EM UMA SALA</b><label>ID da sala (4 números)</label><input id=mp_i inputmode=numeric maxlength=4 placeholder="0000"><div class=l><button id=mp_e class=ok>ENTRAR</button></div></div></div>
 <div class=erro></div><div class=l><button id=mp_v>⮐ Voltar</button></div>`);
-const q=i=>document.getElementById('mp_'+i);let modo=4,mapa='mc';const escolhe=(m,k)=>{modo=m;mapa=k;for(const i of['4','mc','lw'])q(i).className=i===(m===4?'4':k)?'ok':''};
-q('4').onclick=()=>escolhe(4,'mc');q('mc').onclick=()=>escolhe(2,'mc');q('lw').onclick=()=>escolhe(2,'lw');q('v').onclick=mpSome;
+const q=i=>document.getElementById('mp_'+i);let modo=4,mapa='mc';const escolhe=(m,k)=>{modo=m;mapa=k;for(const i of['4','1','mc','lw'])q(i).className=i===(m===4?'4':m===1?'1':k)?'ok':''};
+q('4').onclick=()=>escolhe(4,'mc');q('1').onclick=()=>escolhe(1,'mc');q('mc').onclick=()=>escolhe(2,'mc');q('lw').onclick=()=>escolhe(2,'lw');q('v').onclick=mpSome;
 q('c').onclick=()=>{const nome=limpa(q('n').value);if(!nome)return mpErro('Digite o nome da sala.');mpErro('Criando sala…');comPeer(()=>criar(nome,modo,0,mapa))};
 q('e').onclick=()=>{const id=q('i').value.trim();if(!/^\d{4}$/.test(id))return mpErro('O ID tem 4 números.');mpErro('Procurando a sala…');comPeer(()=>entrar(id))}}
 // ---- dono da sala ----
@@ -1058,7 +1060,7 @@ function avisaSala(){paraTodos({t:'sala',sala:MP.sala});if(!MP.sala.jogando)most
 function saiu(k){if(!MP.sala||!MP.conns.has(k))return;MP.conns.delete(k);MP.sala.pessoas=MP.sala.pessoas.filter(p=>p.k!==k);
 for(const b of bots)if(b.humano===k){b.humano=null;b.name+=' (bot)'}avisaSala()}
 function doConvidado(c,m){const s=MP.sala;if(!s||!m)return;const k=c.peer,p=s.pessoas.find(x=>x.k===k);
-if(m.t==='entrar'){if(p)return;if(s.pessoas.length>=4||s.jogando){c.send({t:'erro',m:s.jogando?'A partida já começou.':'A sala está cheia (4 pessoas).'});setTimeout(()=>c.close(),500);return}
+if(m.t==='entrar'){if(p)return;const max=s.modo===1?2:4;if(s.pessoas.length>=max||s.jogando){c.send({t:'erro',m:s.jogando?'A partida já começou.':'A sala está cheia ('+max+' pessoas).'});setTimeout(()=>c.close(),500);return}
 MP.conns.set(k,c);s.pessoas.push({k,nick:limpa(m.nick)||'Jogador',sk:limpa(m.sk),eq:noTime(0)<=noTime(1)&&noTime(0)<s.modo?0:1,ok:false});c.send({t:'oi',eu:k});avisaSala();return}
 if(!p)return;
 if(m.t==='pronto'){p.ok=true;avisaSala()}
@@ -1070,11 +1072,11 @@ const todos=[P2,...bots],antes=todos.map(u=>u.hp+u.arm);b.mag=G[b.w].mag;fireGun
 todos.forEach((u,i)=>{const d=antes[i]-Math.max(0,u.hp)-u.arm;if(d>0)c.send({t:'acerto',i,v:d})})}}}
 function mostraSala(){const s=MP.sala;if(!s||s.jogando)return;const dono=MP.papel==='dono',todosProntos=s.pessoas.every(p=>p.ok);
 const coluna=eq=>`<div class=col><b>TIME ${eq+1}</b>${Array.from({length:s.modo},(_,i)=>{const p=s.pessoas.filter(x=>x.eq===eq)[i];return p?`<div class="vaga ${p.k===MP.eu?'eu':''}">${limpa(p.nick)}${p.k==='dono'?' 👑':''}${p.ok?'':' (carregando…)'}</div>`:'<div class="vaga bot">BOT</div>'}).join('')}</div>`;
-mpPainel(`<h2>${limpa(s.nome)} · ${s.modo} vs ${s.modo} · ${s.modo===4?'Dust 2':s.mapa==='lw'?'Lone Wolf':'Mapa 2v2'}</h2><div>ID DA SALA <span class=id>${limpa(s.id)}</span><br><small>Passe esse número para os amigos (${s.pessoas.length}/4 pessoas)</small></div>
+mpPainel(`<h2>${limpa(s.nome)} · ${s.modo===1?'X1':s.modo+' vs '+s.modo} · ${s.modo!==2?'Dust 2':s.mapa==='lw'?'Lone Wolf':'Mapa 2v2'}</h2><div>ID DA SALA <span class=id>${limpa(s.id)}</span><br><small>Passe esse número para ${s.modo===1?'o seu adversário':'os amigos'} (${s.pessoas.length}/${s.modo===1?2:4} pessoas)</small></div>
 <div class=l>${coluna(0)}${coluna(1)}</div><div class=erro></div><div class=l><button id=mp_s>⮐ Sair da sala</button><button id=mp_t>⇄ Trocar de time</button>${dono?`<button id=mp_go class=ok ${todosProntos?'':'disabled style="opacity:.5"'}>INICIAR PARTIDA</button>`:'<button disabled>ESPERANDO O DONO…</button>'}</div>`);
 document.getElementById('mp_s').onclick=()=>{mpSair();lobby()};
 document.getElementById('mp_t').onclick=()=>{if(dono){const p=s.pessoas[0];if(noTime(1-p.eq)<s.modo){p.eq=1-p.eq;avisaSala()}else mpErro('O outro time está cheio.')}else MP.host.send({t:'time'})};
-if(dono)document.getElementById('mp_go').onclick=()=>{s.jogando=true;paraTodos({t:'sala',sala:s});mpSome();s.modo===4?duelo4():duelo()}}
+if(dono)document.getElementById('mp_go').onclick=()=>{s.jogando=true;paraTodos({t:'sala',sala:s});mpSome();s.modo===1?duelo1():s.modo===4?duelo4():duelo()}}
 // lista de todos os bonecos da rodada, para os convidados montarem a mesma cena
 function montaRodada(){const s=MP.sala,m=s.modo,pos=u=>u.g.position.toArray(),dono=s.pessoas[0];
 const vagas=[[P2,...bots.slice(0,m-1)],bots.slice(m-1)];
@@ -1118,7 +1120,7 @@ else if(m.t==='fim'){const meu=d.meuAmigo===true,ganhei=m.ganhou===meu;const pl=
 const titulo=acabou?(ganhei?'🏆 Vitória!':'Derrota'):(ganhei?'Rodada vencida':'Rodada perdida');
 if(!acabou){$b('cont').innerHTML=`<div style="position:static;font-size:34px">${titulo}<br>${meuPl[0]} x ${meuPl[1]}</div>`;return}
 mode='over';document.exitPointerLock();ui.innerHTML=`<div class=bx style="left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;text-align:center">${titulo}${m.serie?`<br>${meuPl[0]} x ${meuPl[1]}`:''}<br><small>Esperando o dono jogar de novo…</small></div><button id=b_back style="left:50%;top:60%;transform:translateX(-50%)">Sair da sala</button>`;$b('back').onclick=lobby}}
-function aplicaRodada(m){m.modo===4?rodada0([0,0],m.num):duelo0();const d=v2;if(!d)return;d.num=m.num;d.placar=m.placar;
+function aplicaRodada(m){if(m.modo===2)duelo0();else{tamD2=m.modo;rodada0([0,0],m.num)}const d=v2;if(!d)return;d.num=m.num;d.placar=m.placar;
 bots.forEach(b=>Q.remove(b.g));bots=[];const meu=m.lista.find(x=>x.dono===MP.eu);if(!meu)return;d.meuAmigo=meu.amigo;
 d.todos=m.lista.map(x=>{if(x===meu){P2.name=x.nome;P2.g.position.set(...x.p);P2.yaw=x.yaw;give(P2,arma4);return P2}
 const time=x.amigo===meu.amigo,u=soldier(time?0xc4deff:0xffc4bc,x.sk);u.name=x.nome;u.amigo=time;give(u,x.w);u.g.position.set(...x.p);u.g.rotation.y=x.r;u.to=u.g.position.clone();u.ry=x.r;bots.push(u);anim(u,0,.016,false);return u})}
@@ -1127,12 +1129,12 @@ function tickConvidado(dt){const d=v2;if(!d.todos)return;if(!d.fim)d.t+=dt;const
 if(antes){for(const k in K2)K2[k]=false;fire=false;if(P2.w)arma4=P2.w}
 drops.forEach(o=>Q.remove(o.g));drops=[];
 if(!d.fim){const c=$b('cont');c&&(c.textContent=antes?1+(d.t|0):d.t<esp+1?'VAI!':'');const s=$b('sel');s&&(s.style.display=antes?'flex':'none')}
-if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const a=v.g.position;C.position.set(a.x,a.y+2.4,a.z);C.rotation.set(-.25,v.g.rotation.y+Math.PI,0)}gunV.visible=false;$b('tip').textContent='Você caiu · assistindo seu time'}
+if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const a=v.g.position;C.position.set(a.x,a.y+2.4,a.z);C.rotation.set(-.25,v.g.rotation.y+Math.PI,0)}gunV.visible=false;$b('tip').textContent=d.x1?'Você caiu':'Você caiu · assistindo seu time'}
 flash.intensity*=.6;
 for(const b of bots){if(b.hp<=0){botTick(b,dt);continue}move(b,dt)}
 if(mode!=='play')return;
 const nos=(P2.hp>0?1:0)+bots.filter(b=>b.amigo&&b.hp>0).length,eles=bots.filter(b=>!b.amigo&&b.hp>0).length,pl=d.meuAmigo?d.placar:[d.placar[1],d.placar[0]];
-$b('dmg').style.opacity*=.9;$b('top').textContent=d.quatro?`SEU TIME  ${pl[0]}  x  ${pl[1]}  INIMIGOS\nRodada · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`:`SEU TIME ${nos}  x  ${eles} INIMIGOS\n${log.join('\n')}`;
+$b('dmg').style.opacity*=.9;$b('top').textContent=d.x1&&bots[0]?`VOCÊ  ${pl[0]}  x  ${pl[1]}  ${bots[0].name.toUpperCase()}\nX1 · vence quem fizer 4\n${log.join('\n')}`:d.quatro?`SEU TIME  ${pl[0]}  x  ${pl[1]}  INIMIGOS\nRodada · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`:`SEU TIME ${nos}  x  ${eles} INIMIGOS\n${log.join('\n')}`;
 $b('hud').textContent=`❤ ${Math.max(0,Math.ceil(P2.hp))}   ${G[P2.w].n} ${P2.mag}/${G[P2.w].mag}`;
 if(performance.now()-ultSt>50&&MP.host&&MP.host.open){ultSt=performance.now();MP.host.send({t:'st',n:d.num,p:P2.g.position.toArray(),r:P2.yaw+Math.PI,ag:!!P2.g.userData.ag,w:P2.w})}}
 let fim2=null;const dueloTick0=dueloTick;dueloTick=dt=>{if(MP.papel==='convidado')return tickConvidado(dt);const d=v2;dueloTick0(dt);

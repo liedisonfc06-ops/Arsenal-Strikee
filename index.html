@@ -975,7 +975,125 @@ if(u.hp<=0)return;const a=Math.min(u.arm,d*.6);u.arm-=a;u.hp-=d-a;$b('dmg').styl
 const tiro0=fireGun;fireGun=(u,dir)=>{if(net&&u===P2){const a=eyeY(u),b=a.clone().addScaledVector(dir,cover(a,dir,G[u.w].r*1.4));send({t:'fire',a:a.toArray(),b:b.toArray()})}tiro0(u,dir)};
 const bot0=botTick;botTick=(b,dt)=>{if(!b.remote||b.dead)return bot0(b,dt);const p=b.g.position,ox=p.x,oz=p.z;p.lerp(b.to,Math.min(1,dt*14));b.g.rotation.y=b.ry;anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,false)};
 const tick0=playerTick;playerTick=dt=>{if(net&&P2.hp<=0){$b('tip').textContent='Eliminado! Voltando em 3s';return}tick0(dt)};
-const lobby0=lobby;lobby=()=>{netOff();lobby0();const b=document.createElement('button');b.textContent='🌐 JOGAR ONLINE';b.style.cssText='position:absolute;right:2vw;top:14vh;width:24vw;padding:14px';b.onclick=netOn;ui.append(b)};
+// ===== multiplayer: sala com ID de 4 dígitos (até 4 pessoas), o dono da sala comanda a partida =====
+const MP={papel:null,peer:null,conns:new Map(),host:null,sala:null,eu:'dono',pendente:null,espera:0};
+const PRE='arsenal-strike-sala-',limpa=t=>String(t||'').replace(/[<>&"'`]/g,'').trim().slice(0,16),num=v=>Number.isFinite(v)?v:0;
+const mpCss=document.createElement('style');mpCss.textContent=`
+#mp{position:fixed;inset:0;z-index:150;overflow:auto;padding:12px;box-sizing:border-box;background:linear-gradient(#1b222c,#0d1117);color:#fff;font:700 14px system-ui;display:flex}
+#mp .cx{margin:auto;width:min(720px,100%)}#mp h2{margin:0 0 8px;border-left:4px solid #ffb020;padding-left:8px;font-size:20px}
+#mp label{display:block;margin-top:8px;color:#aab8c5;font-size:12px}#mp input{width:100%;box-sizing:border-box;padding:10px;border-radius:6px;border:1px solid #fff4;background:#0b1117;color:#fff;font:inherit;user-select:text;-webkit-user-select:text}
+#mp button{position:static;padding:10px 14px;border:0;border-radius:6px;background:#e9e9e9;color:#111;font:900 14px system-ui;cursor:pointer}#mp button.ok{background:#ffc21a}
+#mp .l{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:10px}#mp .col{flex:1;min-width:230px;background:#ffffff10;border-radius:8px;padding:10px}
+#mp .vaga{background:#ffffff14;border-radius:4px;padding:8px;text-align:center;margin-top:5px}#mp .vaga.eu{background:#8a7440}#mp .vaga.bot{color:#7f8b97}
+#mp .id{font:900 34px system-ui;letter-spacing:8px;color:#ffc21a}#mp .erro{color:#ff7a6b;min-height:18px;margin-top:8px}`;
+document.head.append(mpCss);
+function mpPainel(html){let d=document.getElementById('mp');if(!d){d=document.createElement('div');d.id='mp';document.body.append(d);for(const t of['keydown','keyup','mousedown','mouseup'])d.addEventListener(t,e=>e.stopPropagation())}d.innerHTML=`<div class=cx>${html}</div>`;return d}
+const mpSome=()=>{const d=document.getElementById('mp');d&&d.remove()};
+const mpErro=m=>{const e=document.querySelector('#mp .erro');e&&(e.textContent=m)};
+function mpSair(){const p=MP.peer;MP.papel=null;MP.peer=null;MP.conns.clear();MP.host=null;MP.sala=null;MP.pendente=null;clearInterval(MP.espera);p&&p.destroy();mpSome()}
+function comPeer(ok){if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>mpErro('Não consegui carregar o multiplayer. Confira a internet.');document.head.append(s)}
+const temMapa=modo=>modo===4?!!M4:!!M2;
+function quandoMapa(modo,ok){const pede=()=>modo===4?carregar4(()=>{}):carregarMapa(()=>{});if(temMapa(modo))return ok();pede();clearInterval(MP.espera);MP.espera=setInterval(()=>{if(temMapa(modo)){clearInterval(MP.espera);ok()}},250)}
+function mpMenu(){mpSair();mpPainel(`<h2>MULTIPLAYER</h2><div class=l>
+<div class=col><b>CRIAR SALA</b><label>Nome da sala</label><input id=mp_n maxlength=16 value="Sala de ${limpa(window.NICK)||'jogador'}">
+<label>Modo</label><div class=l><button id=mp_4 class=ok>4 vs 4 · Dust 2</button><button id=mp_2>2 vs 2</button></div><div class=l><button id=mp_c class=ok>CRIAR SALA</button></div></div>
+<div class=col><b>ENTRAR EM UMA SALA</b><label>ID da sala (4 números)</label><input id=mp_i inputmode=numeric maxlength=4 placeholder="0000"><div class=l><button id=mp_e class=ok>ENTRAR</button></div></div></div>
+<div class=erro></div><div class=l><button id=mp_v>⮐ Voltar</button></div>`);
+const q=i=>document.getElementById('mp_'+i);let modo=4;const escolhe=m=>{modo=m;q('4').className=m===4?'ok':'';q('2').className=m===2?'ok':''};
+q('4').onclick=()=>escolhe(4);q('2').onclick=()=>escolhe(2);q('v').onclick=mpSome;
+q('c').onclick=()=>{const nome=limpa(q('n').value);if(!nome)return mpErro('Digite o nome da sala.');mpErro('Criando sala…');comPeer(()=>criar(nome,modo,0))};
+q('e').onclick=()=>{const id=q('i').value.trim();if(!/^\d{4}$/.test(id))return mpErro('O ID tem 4 números.');mpErro('Procurando a sala…');comPeer(()=>entrar(id))}}
+// ---- dono da sala ----
+function criar(nome,modo,tentativa){const id=String(1000+Math.random()*9000|0),peer=new Peer(PRE+id);MP.peer=peer;
+peer.on('open',()=>{if(MP.peer!==peer)return;MP.papel='dono';MP.eu='dono';MP.sala={id,nome,modo,jogando:false,pessoas:[{k:'dono',nick:limpa(window.NICK)||'Dono',sk:skinSel,eq:0,ok:false}]};quandoMapa(modo,()=>{if(MP.peer!==peer)return;MP.sala.pessoas[0].ok=true;avisaSala()});avisaSala()});
+peer.on('error',e=>{if(MP.peer!==peer)return;if(e.type==='unavailable-id'&&tentativa<5){peer.destroy();criar(nome,modo,tentativa+1)}else mpErro('Não consegui criar a sala. Tente de novo.')});
+peer.on('connection',c=>{c.on('data',m=>MP.peer===peer&&doConvidado(c,m));c.on('close',()=>MP.peer===peer&&saiu(c.peer))})}
+const paraTodos=(o,menos)=>{for(const[k,c]of MP.conns)if(k!==menos&&c.open)c.send(o)};
+const noTime=eq=>MP.sala.pessoas.filter(p=>p.eq===eq).length;
+function avisaSala(){paraTodos({t:'sala',sala:MP.sala});if(!MP.sala.jogando)mostraSala()}
+function saiu(k){if(!MP.sala||!MP.conns.has(k))return;MP.conns.delete(k);MP.sala.pessoas=MP.sala.pessoas.filter(p=>p.k!==k);
+for(const b of bots)if(b.humano===k){b.humano=null;b.name+=' (bot)'}avisaSala()}
+function doConvidado(c,m){const s=MP.sala;if(!s||!m)return;const k=c.peer,p=s.pessoas.find(x=>x.k===k);
+if(m.t==='entrar'){if(p)return;if(s.pessoas.length>=4||s.jogando){c.send({t:'erro',m:s.jogando?'A partida já começou.':'A sala está cheia (4 pessoas).'});setTimeout(()=>c.close(),500);return}
+MP.conns.set(k,c);s.pessoas.push({k,nick:limpa(m.nick)||'Jogador',sk:limpa(m.sk),eq:noTime(0)<=noTime(1)&&noTime(0)<s.modo?0:1,ok:false});c.send({t:'oi',eu:k});avisaSala();return}
+if(!p)return;
+if(m.t==='pronto'){p.ok=true;avisaSala()}
+else if(m.t==='time'&&!s.jogando){const outro=1-p.eq;if(noTime(outro)<s.modo){p.eq=outro;avisaSala()}}
+else{const b=bots.find(x=>x.humano===k);if(!b||!v2||m.n!==v2.num)return;
+if(m.t==='st'&&Array.isArray(m.p)){b.to.set(num(m.p[0]),num(m.p[1]),num(m.p[2]));b.ry=num(m.r);b.g.userData.ag=!!m.ag;if(G[m.w]&&b.w!==m.w){b.w=m.w;b.mag=G[m.w].mag}}
+else if(m.t==='tiro'&&Array.isArray(m.d)&&b.hp>0&&!v2.fim&&v2.t>=(v2.espera||4)){const agora=performance.now();if(agora-(b.ultTiro||0)<G[b.w].rate*700)return;b.ultTiro=agora;
+const todos=[P2,...bots],antes=todos.map(u=>u.hp+u.arm);b.mag=G[b.w].mag;fireGun(b,V(num(m.d[0]),num(m.d[1]),num(m.d[2])).normalize());
+todos.forEach((u,i)=>{const d=antes[i]-Math.max(0,u.hp)-u.arm;if(d>0)c.send({t:'acerto',i,v:d})})}}}
+function mostraSala(){const s=MP.sala;if(!s||s.jogando)return;const dono=MP.papel==='dono',todosProntos=s.pessoas.every(p=>p.ok);
+const coluna=eq=>`<div class=col><b>TIME ${eq+1}</b>${Array.from({length:s.modo},(_,i)=>{const p=s.pessoas.filter(x=>x.eq===eq)[i];return p?`<div class="vaga ${p.k===MP.eu?'eu':''}">${limpa(p.nick)}${p.k==='dono'?' 👑':''}${p.ok?'':' (carregando…)'}</div>`:'<div class="vaga bot">BOT</div>'}).join('')}</div>`;
+mpPainel(`<h2>${limpa(s.nome)} · ${s.modo} vs ${s.modo} · ${s.modo===4?'Dust 2':'Mapa 2v2'}</h2><div>ID DA SALA <span class=id>${limpa(s.id)}</span><br><small>Passe esse número para os amigos (${s.pessoas.length}/4 pessoas)</small></div>
+<div class=l>${coluna(0)}${coluna(1)}</div><div class=erro></div><div class=l><button id=mp_s>⮐ Sair da sala</button><button id=mp_t>⇄ Trocar de time</button>${dono?`<button id=mp_go class=ok ${todosProntos?'':'disabled style="opacity:.5"'}>INICIAR PARTIDA</button>`:'<button disabled>ESPERANDO O DONO…</button>'}</div>`);
+document.getElementById('mp_s').onclick=()=>{mpSair();lobby()};
+document.getElementById('mp_t').onclick=()=>{if(dono){const p=s.pessoas[0];if(noTime(1-p.eq)<s.modo){p.eq=1-p.eq;avisaSala()}else mpErro('O outro time está cheio.')}else MP.host.send({t:'time'})};
+if(dono)document.getElementById('mp_go').onclick=()=>{s.jogando=true;paraTodos({t:'sala',sala:s});mpSome();s.modo===4?duelo4():duelo()}}
+// lista de todos os bonecos da rodada, para os convidados montarem a mesma cena
+function montaRodada(){const s=MP.sala,m=s.modo,pos=u=>u.g.position.toArray(),dono=s.pessoas[0];
+const vagas=[[P2,...bots.slice(0,m-1)],bots.slice(m-1)];
+// o dono escolhe o time: se for o time 2, os dois times trocam de base
+const lado=eq=>dono.eq===0?eq:1-eq;
+for(const p of s.pessoas.slice(1)){const time=vagas[lado(p.eq)],b=time.find(u=>u!==P2&&!u.humano);if(!b)continue;
+const novo=soldier(b.amigo?0xc4deff:0xffc4bc,p.sk||b.g.userData.skin);novo.g.position.copy(b.g.position);novo.g.rotation.y=b.g.rotation.y;give(novo,'akm');Object.assign(novo,{name:p.nick,amigo:b.amigo,humano:p.k,to:b.g.position.clone(),ry:b.g.rotation.y});
+Q.remove(b.g);bots[bots.indexOf(b)]=novo;time[time.indexOf(b)]=novo;anim(novo,0,.016,false)}
+P2.name=dono.nick;const lista=[P2,...bots].map(u=>({nome:u===P2?dono.nick:u.name,amigo:u===P2||!!u.amigo,sk:u===P2?skinSel:u.g.userData.skin,w:u.w,dono:u===P2?'dono':u.humano||null,p:pos(u),r:u.g.rotation.y,yaw:u===P2?P2.yaw:u.g.rotation.y-Math.PI}));
+for(const[k,c]of MP.conns)c.open&&c.send({t:'rodada',modo:m,num:v2.num,placar:v2.placar||[0,0],lista})}
+const rodada0=rodada4;rodada4=(pl,n)=>{rodada0(pl,n);if(MP.papel==='dono')montaRodada()};
+const duelo0=duelo;duelo=()=>{if(MP.papel!=='dono')return duelo0();duelo0();if(v2){v2.num=MP.partida=(MP.partida||0)+1;montaRodada()}};
+const fimRodada0=fimRodada;fimRodada=(d,g)=>{if(MP.papel==='dono'){enviaSnap(true);paraTodos({t:'fim',n:d.num,ganhou:g,placar:d.placar,serie:true})}fimRodada0(d,g)};
+const iaTime0=iaTime;iaTime=(b,dt)=>{if(!b.humano)return iaTime0(b,dt);move(b,dt)};
+function move(b,dt){const p=b.g.position,ox=p.x,oz=p.z;p.lerp(b.to,Math.min(1,dt*14));b.g.rotation.y=b.ry;anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,performance.now()-(b.g.userData.mira||0)<600)}
+let ultSnap=0;function enviaSnap(ja){const agora=performance.now();if(!ja&&agora-ultSnap<50)return;ultSnap=agora;if(!v2)return;
+paraTodos({t:'snap',n:v2.num,tm:v2.t,log,u:[P2,...bots].map(u=>{const p=u.g.position;return[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+(u===P2?P2.yaw+Math.PI:u.g.rotation.y).toFixed(3),Math.max(0,Math.ceil(u.hp)),u.g.userData.ag?1:0,u.w,Math.round(u.arm)]})})}
+const tiro1=fireGun;fireGun=(u,dir)=>{
+if(MP.papel==='convidado'&&u===P2){const w=G[u.w],a=eyeY(u);u.g.userData.mira=performance.now();u.cd=w.rate;u.kick=1;u.mag--;bang(.25,.08);line(a.clone().addScaledVector(dir,1),a.clone().addScaledVector(dir,cover(a,dir,w.r*1.4)));MP.host&&MP.host.open&&MP.host.send({t:'tiro',n:v2.num,d:dir.toArray()});return}
+tiro1(u,dir);
+if(MP.papel==='dono'&&v2){const a=eyeY(u),i=[P2,...bots].indexOf(u);paraTodos({t:'fx',i,a:a.toArray(),b:a.clone().addScaledVector(dir,cover(a,dir,G[u.w].r*1.4)).toArray()},u.humano)}};
+// ---- convidado ----
+function entrar(id){const peer=new Peer();MP.peer=peer;let achou=false;const falha=m=>{if(MP.peer!==peer)return;mpMenu();mpErro(m)};
+peer.on('open',()=>{if(MP.peer!==peer)return;const c=peer.connect(PRE+id,{reliable:true});MP.host=c;
+c.on('open',()=>{achou=true;MP.papel='convidado';c.send({t:'entrar',nick:limpa(window.NICK),sk:skinSel})});
+c.on('data',m=>MP.peer===peer&&doDono(m,falha));c.on('close',()=>{if(MP.peer===peer){mpSair();alert('O dono da sala saiu.');lobby()}})});
+peer.on('error',e=>falha(e.type==='peer-unavailable'?'Não existe sala com esse ID.':'Não consegui conectar. Confira a internet.'));
+setTimeout(()=>{if(!achou)falha('Sala não encontrada.')},12000)}
+let pronto=false;
+function doDono(m,falha){if(!m)return;
+if(m.t==='erro')return falha(limpa(m.m)==m.m?m.m:String(m.m).slice(0,60));
+if(m.t==='oi'){MP.eu=m.eu;pronto=false;return}
+if(m.t==='sala'){MP.sala=m.sala;if(!pronto){pronto=true;quandoMapa(m.sala.modo,()=>MP.host&&MP.host.send({t:'pronto'}))}if(!m.sala.jogando)mostraSala();return}
+if(m.t==='rodada'){MP.pendente=m;mpSome();quandoMapa(m.modo,()=>MP.pendente===m&&aplicaRodada(m));return}
+const d=v2;if(!d||m.n!==undefined&&m.n!==d.num)return;const todos=d.todos;if(!todos)return;
+if(m.t==='snap'){d.t=m.tm;log=m.log||[];m.u.forEach((s,i)=>{const u=todos[i];if(!u)return;const[x,y,z,r,hp,ag,w,arm]=s;
+if(u===P2){if(hp<P2.hp)$b('dmg').style.opacity=.5;P2.hp=hp;P2.arm=arm;return}u.to.set(x,y,z);u.ry=r;u.hp=hp;u.g.userData.ag=!!ag;if(G[w])u.w=w;if(hp<=0&&!u.dead)u.dead=.001})}
+else if(m.t==='fx'){const u=todos[m.i];if(u&&u!==P2){u.g.userData.mira=performance.now();u.kick=1}const a=V(...m.a);line(a,V(...m.b));if(d2(a,C.position)<70)bang(.08,.08)}
+else if(m.t==='acerto'){const u=todos[m.i];if(u){numero(u,m.v,false,C,ui);$b('x').style.color='red';setTimeout(()=>$b('x')&&($b('x').style.color='#fff'),90)}}
+else if(m.t==='fim'){const meu=d.meuAmigo===true,ganhei=m.ganhou===meu;const pl=m.placar.slice();pl[m.ganhou?0:1]++;const meuPl=meu?pl:[pl[1],pl[0]],acabou=!m.serie||pl[0]>=4||pl[1]>=4;d.fim=1;fire=false;
+const titulo=acabou?(ganhei?'🏆 Vitória!':'Derrota'):(ganhei?'Rodada vencida':'Rodada perdida');
+if(!acabou){$b('cont').innerHTML=`<div style="position:static;font-size:34px">${titulo}<br>${meuPl[0]} x ${meuPl[1]}</div>`;return}
+mode='over';document.exitPointerLock();ui.innerHTML=`<div class=bx style="left:50%;top:40%;transform:translate(-50%,-50%);font-size:28px;text-align:center">${titulo}${m.serie?`<br>${meuPl[0]} x ${meuPl[1]}`:''}<br><small>Esperando o dono jogar de novo…</small></div><button id=b_back style="left:50%;top:60%;transform:translateX(-50%)">Sair da sala</button>`;$b('back').onclick=lobby}}
+function aplicaRodada(m){m.modo===4?rodada0([0,0],m.num):duelo0();const d=v2;if(!d)return;d.num=m.num;d.placar=m.placar;
+bots.forEach(b=>Q.remove(b.g));bots=[];const meu=m.lista.find(x=>x.dono===MP.eu);if(!meu)return;d.meuAmigo=meu.amigo;
+d.todos=m.lista.map(x=>{if(x===meu){P2.name=x.nome;P2.g.position.set(...x.p);P2.yaw=x.yaw;give(P2,arma4);return P2}
+const time=x.amigo===meu.amigo,u=soldier(time?0xc4deff:0xffc4bc,x.sk);u.name=x.nome;u.amigo=time;give(u,x.w);u.g.position.set(...x.p);u.g.rotation.y=x.r;u.to=u.g.position.clone();u.ry=x.r;bots.push(u);anim(u,0,.016,false);return u})}
+let ultSt=0;
+function tickConvidado(dt){const d=v2;if(!d.todos)return;if(!d.fim)d.t+=dt;const esp=d.espera||4,antes=d.t<esp;
+if(antes){for(const k in K2)K2[k]=false;fire=false;if(P2.w)arma4=P2.w}
+drops.forEach(o=>Q.remove(o.g));drops=[];
+if(!d.fim){const c=$b('cont');c&&(c.textContent=antes?1+(d.t|0):d.t<esp+1?'VAI!':'');const s=$b('sel');s&&(s.style.display=antes?'flex':'none')}
+if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const a=v.g.position;C.position.set(a.x,a.y+2.4,a.z);C.rotation.set(-.25,v.g.rotation.y+Math.PI,0)}gunV.visible=false;$b('tip').textContent='Você caiu · assistindo seu time'}
+flash.intensity*=.6;
+for(const b of bots){if(b.hp<=0){botTick(b,dt);continue}move(b,dt)}
+if(mode!=='play')return;
+const nos=(P2.hp>0?1:0)+bots.filter(b=>b.amigo&&b.hp>0).length,eles=bots.filter(b=>!b.amigo&&b.hp>0).length,pl=d.meuAmigo?d.placar:[d.placar[1],d.placar[0]];
+$b('dmg').style.opacity*=.9;$b('top').textContent=d.quatro?`SEU TIME  ${pl[0]}  x  ${pl[1]}  INIMIGOS\nRodada · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`:`SEU TIME ${nos}  x  ${eles} INIMIGOS\n${log.join('\n')}`;
+$b('hud').textContent=`❤ ${Math.max(0,Math.ceil(P2.hp))}   ${G[P2.w].n} ${P2.mag}/${G[P2.w].mag}`;
+if(performance.now()-ultSt>50&&MP.host&&MP.host.open){ultSt=performance.now();MP.host.send({t:'st',n:d.num,p:P2.g.position.toArray(),r:P2.yaw+Math.PI,ag:!!P2.g.userData.ag,w:P2.w})}}
+let fim2=null;const dueloTick0=dueloTick;dueloTick=dt=>{if(MP.papel==='convidado')return tickConvidado(dt);const d=v2;dueloTick0(dt);
+if(MP.papel==='dono'&&v2===d){enviaSnap();if(!d.quatro&&d.fim&&fim2!==d){fim2=d;enviaSnap(true);const ganhou=[P2,...bots].some(u=>(u===P2||u.amigo)&&u.hp>0);paraTodos({t:'fim',n:d.num,ganhou,placar:[0,0],serie:false})}}};
+const lobby0=lobby;lobby=()=>{netOff();mpSair();lobby0();const b=document.createElement('button');b.textContent='🌐 MULTIPLAYER';b.style.cssText='position:absolute;left:2vw;top:18vh;width:24vw;padding:12px';b.onclick=mpMenu;ui.append(b)};
 window.lobbyBR=lobby;
 const b=document.createElement('button');b.textContent='Voltar ao lobby';b.onclick=lobby;$('ov').append(b);
 window.skinsProntas=()=>{equipMissao();if(window.BR&&mode==='lobby')lobby()};if(location.hash!=='#missao')lobby();else history.replaceState(null,'',location.pathname);
@@ -1134,6 +1252,12 @@ els.pegar.style.display=e.perto?'':'none';els.sair.style.display=e.sair?'':'none
 if(e.nomes){els.arma1.innerHTML=`<span>${e.nomes[0]||'1'}</span>`;els.arma2.innerHTML=`<span>${e.nomes[1]||'2'}</span>`}
 const l=JSON.stringify(e.escolher||[]);if(l!==listaArmas){listaArmas=l;armas.innerHTML='';(e.escolher||[]).forEach((n,i)=>{const b=el('button',null,armas);b.textContent=n;b.onclick=()=>toca('Digit'+(i+1))})}},120);
 addEventListener('resize',desenha);addEventListener('blur',()=>{if(visivel)solta()});
+// botão de configurações criado fora do jogo (settings.js): no celular vai mais para cima, longe do PULAR
+function sobeConfig(){if(aparelho!=='celular')return;for(const b of document.querySelectorAll('body *')){if(b.closest('#toque,#mp,#conta,#escolha,#ui,#ov,canvas'))continue;
+const txt=((b.id||'')+' '+(typeof b.className==='string'?b.className:'')+' '+(b.title||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.children.length?'':b.textContent)).toLowerCase();if(!/⚙|config|setting|ajuste|opç/.test(txt))continue;
+if(getComputedStyle(b).position!=='fixed'&&getComputedStyle(b).position!=='absolute')continue;const r=b.getBoundingClientRect();if(!r.width||r.width>innerWidth*.4||r.height>innerHeight*.4||r.top+r.height/2<innerHeight*.3)continue;
+b.style.setProperty('top',Math.round(innerHeight*.24-r.height/2)+'px','important');b.style.setProperty('bottom','auto','important')}}
+setInterval(sobeConfig,700);
 // ---- escolha do aparelho ----
 function usar(a){aparelho=a;grava('aparelho',a);const cel=a==='celular';document.body.classList.toggle('celular',cel);
 const d=document.getElementById('d');if(cel&&d)d.innerHTML=d.innerHTML.replace('Precisa de teclado e mouse.','No celular, use os botões na tela.');

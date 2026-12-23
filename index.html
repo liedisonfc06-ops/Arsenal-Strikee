@@ -156,6 +156,8 @@ onmousemove=e=>{if(run&&(locked||drag||ads)){if(Math.abs(e.movementX)+Math.abs(e
 document.onpointerlockchange=()=>{const was=locked;locked=!!document.pointerLockElement;if(was&&!locked&&run){run=false;screen_('Pausado','A missão está esperando.','Continuar')}};
 function screen_(t,d,b){$('t').textContent=t;$('d').textContent=d;$('go').textContent=b;$('ov').style.display='flex';fire=ads=drag=false;for(const k in K)K[k]=false}
 let state='start';
+window.ponteMissao={atirar:v=>{const era=fire;fire=v&&run;if(fire&&!era&&!W[P.w].auto)shoot()},mirar:v=>{ads=v},olhar:(x,y)=>{if(!run)return;P.looked=true;P.yaw-=x*.0048;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch-y*.0048))},
+estado:()=>({jogando:run&&!window.BR,nomes:['Arma 1','Arma 2']})};
 function end(win){run=false;state=win?'win':'dead';document.exitPointerLock&&document.exitPointerLock();
 win?victory():screen_('Você caiu','Volte do último checkpoint: '+['início da floresta','entrada do castelo','sala do trono'][cp]+'.','Tentar de novo')}
 let kills=0,streak=0,lk=-9,mdt=0,feed=[],stage=[];
@@ -605,7 +607,7 @@ C.position.set(0,501.2,3.4);C.rotation.set(0,0,0);gunV.visible=false;
 ui.innerHTML=`<div class=bx style="left:2vw;top:3vh">🪖 ${window.NICK||'VOCÊ'}<br><small>PASSE DE BATALHA · T1</small></div><div class=bx style="right:2vw;top:3vh">🪙 1.500  ⚙️</div>
 ${[['vale','🌲 Vale'],['cidade','🏘️ Cidade']].map(([k,n],i)=>`<button id=b_mp${i} style="right:${i?2:14.2}vw;bottom:21vh;width:11.8vw;${mapaSel===k?'border:3px solid #ffb020':''}">${n}</button>`).join('')}<button style="right:2vw;bottom:31vh;width:24vw" id=b_tr>🎯 TREINAMENTO</button><button style="right:2vw;bottom:40vh;width:24vw" id=b_v2>⚔️ 2 vs 2</button><button class=play id=b_play>▶ JOGAR<small>BATTLE ROYALE · ${mapaSel==='cidade'?'CIDADE':'VALE'}</small></button>
 ${['MISSÃO','LOJA','EVENTOS','SKINS'].map((t,i)=>`<button style="left:${i*16+2}vw;bottom:2vh;width:15vw" id=b_t${i}>${t}</button>`).join('')}<div id=b_note style="left:2vw;bottom:13vh"></div>`;
-[0,1].forEach(i=>$b('mp'+i).onclick=()=>{mapaSel=i?'cidade':'vale';try{localStorage.setItem('mapa',mapaSel)}catch(e){}lobby()});$b('play').onclick=start;{const q=document.createElement('button');q.textContent='🔥 4 vs 4 · DUST 2';q.style.cssText='right:2vw;bottom:49vh;width:24vw';q.onclick=()=>duelo4();ui.append(q)}$b('tr').onclick=treinar;$b('v2').onclick=duelo;for(const i of[1,2])$b('t'+i).onclick=()=>$b('note').textContent='Em breve!';$b('t0').onclick=mission;
+[0,1].forEach(i=>$b('mp'+i).onclick=()=>{mapaSel=i?'cidade':'vale';try{localStorage.setItem('mapa',mapaSel)}catch(e){}lobby()});$b('play').onclick=start;window.botoesAparelho&&botoesAparelho(ui);{const q=document.createElement('button');q.textContent='🔥 4 vs 4 · DUST 2';q.style.cssText='right:2vw;bottom:49vh;width:24vw';q.onclick=()=>duelo4();ui.append(q)}$b('tr').onclick=treinar;$b('v2').onclick=duelo;for(const i of[1,2])$b('t'+i).onclick=()=>$b('note').textContent='Em breve!';$b('t0').onclick=mission;
 $b('t3').onclick=skinsTela}
 const SKINS=[['akai','AKAI','NÔMADE'],['ch15','CH15','URBANO'],['hl','CONSCRITO','MILITAR'],['swat','SWAT','TÁTICO'],['eve','EVE','PIRATA ESPACIAL'],['gato','GATO','FELINO'],['goku','GOKU','SAIYAJIN'],['rouk','ROUK','EM CHAMAS'],['rubro','RUBRO','RUBRO-NEGRO'],['miles','MILES','HOMEM-ARANHA'],['harley','HARLEY','ARLEQUINA']],fotos={};
 function foto(k){if(fotos[k])return fotos[k];Q.background=new THREE.Color(0x1d252e);const u=soldier(0xffffff,k);u.g.position.set(20,500,0);anim(u,0,.016,false);
@@ -776,7 +778,7 @@ const livre=u.air==='free',aberto=u.air==='chute',h=u.air==='plane'||u.air==='ex
 C.position.set(p.x+rnd(-sh,sh),u.alt+h+bob+rnd(-sh,sh),p.z);C.rotation.set(u.pitch,u.yaw,livre?Math.sin(now2*2.3)*.025:aberto?Math.sin(now2*1.4)*.015:0);
 const tp=u.tp&&u.air!=='plane'&&u.air!=='exit';u.g.visible=!!(tp||aberto);if(u.sk)u.sk.m.visible=!!tp;u.rf.visible=!!(tp&&!u.air);arms.visible=!tp&&(livre||aberto);if(arms.visible)bracosAr(aberto,now2);if(tp){u.g.rotation.y=u.yaw+Math.PI;if(!u.air)anim(u,f||s?(K2.ShiftLeft?8:5):0,dt,fire||ads);const off=V(.6,.3,u.air?4:2.4).applyQuaternion(C.quaternion),n_=off.length();off.normalize();C.position.addScaledVector(off,u.air?n_:Math.max(.2,cover(C.position,off,n_)-.2))}
 C.fov+=((ads?48:livre?(K2.ShiftLeft?98:88):75)-C.fov)*Math.min(1,dt*(u.air?5:12));C.updateProjectionMatrix();gunV.visible=!u.air&&!u.tp;if(gunV.userData.k!==u.w+skinSel){gunV.userData.k=u.w+skinSel;montar(u.w)}
-gunV.position.lerp(V(ads?0:.2,ads?-miraY:-.215+bob*.3,ads?-.45:-.55),Math.min(1,dt*16));{const k=(u.kick||0)*(ads?.3:1);gunV.rotation.set(k*.09,0,Math.sin(now2*45)*k*.02);gunV.position.z+=k*.03;gunV.position.y+=k*.006}clarao.visible=u.kick>.55;clarao.rotation.z=rnd(0,3);$b('x').style.opacity=ads&&!u.tp||u.air?0:1;u.kick=Math.max(0,(u.kick||0)-dt*8);$b('tip').textContent=tip}
+gunV.position.lerp(V(ads?0:.2,ads?-miraY:-.215+bob*.3,ads?-.45:-.55),Math.min(1,dt*16));{const k=(u.kick||0)*(ads?.3:1);gunV.rotation.set(k*.09,0,Math.sin(now2*45)*k*.02);gunV.position.z+=k*.03;gunV.position.y+=k*.006}clarao.visible=u.kick>.55;clarao.rotation.z=rnd(0,3);$b('x').style.opacity=ads&&!u.tp||u.air?0:1;u.kick=Math.max(0,(u.kick||0)-dt*8);$b('tip').textContent=window.ehCelular&&ehCelular()?tip.replace('ESPAÇO','toque em PULAR').replace('E — pegar','Toque em PEGAR:').replace('WASD guia · Shift mergulha · V câmera','Analógico guia'):tip}
 const reload=()=>{const u=P2;if(u.mag<G[u.w].mag){u.mag=G[u.w].mag;u.cd=1.6}};
 function hud(){const u=P2,z=zone;$b('dmg').style.opacity*=.9;$b('top').textContent=`VIVOS ${alive()}  ·  ABATES ${u.k}\nZona ${z.shr?'fechando':'fecha em'} ${Math.ceil(z.t)}s\n\n${log.join('\n')}`;
 $b('hud').textContent=`❤ ${Math.ceil(u.hp)}   🛡 ${Math.ceil(u.arm)}\n${G[u.w].n} ${u.mag}/${G[u.w].mag}${u.w2?'  |  2: '+G[u.w2].n:''}\nQ curar: bandagem ${u.meds.band} · kit ${u.meds.kit}`;
@@ -796,6 +798,8 @@ if(e.code==='KeyE'&&u.near){const k=u.near.k;take(u.near);u.near=null;if(u.w2){d
 if((e.code==='Digit1'||e.code==='Digit2')&&u.w2){[u.w,u.w2]=[u.w2,u.w];[u.mag,u.m2]=[u.m2,u.mag];u.cd=.5}
 if(e.code==='KeyV')u.tp=!u.tp;if(e.code==='KeyR')reload();if(e.code==='KeyQ')useMed(u)});
 addEventListener('keyup',e=>K2[e.code]=false);
+window.ponteBR={atirar:v=>{fire=v&&mode==='play'},mirar:v=>{ads=v},olhar:(x,y)=>{if(mode!=='play'||!P2)return;P2.yaw-=x*.0045;P2.pitch=lim(P2.pitch-y*.0045,-1.45,1.45)},
+estado:()=>{const u=P2,j=mode==='play'&&!!u&&u.hp>0;if(!j)return{jogando:false};const escolher=treino||v2&&v2.t<(v2.espera||4)?ARMAS.map(k=>G[k].n):null;return{jogando:true,perto:!!u.near,sair:!!(treino||v2),escolher,nomes:[u.w&&G[u.w]?G[u.w].n:'',u.w2&&G[u.w2]?G[u.w2].n:'']}}};
 addEventListener('mousedown',e=>{if(!window.BR||mode!=='play'||e.target!==R.domElement)return;if(!document.pointerLockElement){const q=R.domElement.requestPointerLock();q&&q.catch&&q.catch(()=>{})}if(e.button===2)ads=true;else fire=true});
 addEventListener('mouseup',e=>{if(e.button===2)ads=false;else fire=false});
 addEventListener('mousemove',e=>{if(!window.BR||mode!=='play'||!(document.pointerLockElement||e.buttons))return;P2.yaw-=e.movementX*.0022;P2.pitch=lim(P2.pitch-e.movementY*.0022,-1.45,1.45)});
@@ -964,7 +968,7 @@ function recarregar(){try{sessionStorage.setItem('volta','1')}catch(e){}location
 (()=>{
 let conta=null,volta=false;try{conta=JSON.parse(localStorage.getItem('conta'));volta=sessionStorage.getItem('volta')==='1';sessionStorage.removeItem('volta')}catch(e){}
 const entrarNoJogo=n=>{window.NICK=n;if(window.BR&&window.lobbyBR)lobbyBR()};
-if(conta&&volta){entrarNoJogo(conta.nick);return}
+if(conta&&volta){entrarNoJogo(conta.nick);setTimeout(()=>{if(!localStorage.getItem('aparelho'))escolherAparelho(()=>window.BR&&window.lobbyBR&&lobbyBR());else window.BR&&window.lobbyBR&&lobbyBR()},0);return}
 const cifra=t=>{let a=0x811c9dc5,b=5381;for(let i=0;i<9000;i++){const c=t.charCodeAt(i%t.length)+i;a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c^a}return(a>>>0).toString(16)+(b>>>0).toString(16)};
 const css=document.createElement('style');css.textContent=`
 #conta{position:fixed;inset:0;z-index:200;display:flex;overflow:auto;padding:16px;box-sizing:border-box;background:radial-gradient(circle at 50% 15%,#2f5f8f,#0d151c 70%);font:16px system-ui;color:#fff}
@@ -1004,9 +1008,127 @@ conta={nick:n,senha:cifra(p)};try{localStorage.setItem('conta',JSON.stringify(co
 return tela(false,'Conta criada! Agora faça o login.')}
 if(!conta)return erro('Conta não encontrada. Clique em "Criar conta".');
 if(n!==conta.nick||cifra(p)!==conta.senha){q('s').value='';return erro('Nick ou senha errados.')}
-box.remove();entrarNoJogo(n)};
+box.remove();window.NICK=n;escolherAparelho(()=>entrarNoJogo(n))};
 q('n').focus()}
 tela(false)})();
+</script>
+<script>
+// ===== PC ou celular + HUD de toque configurável =====
+(()=>{
+const ler=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},grava=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const I={ // ícones próprios (traço simples)
+tiro:'<path d="M5 19l2-6 8-8 4-1-1 4-8 8z"/><path d="M15 17l5 2M13 19l2 3M17 13l4 0"/>',
+mira:'<circle cx="12" cy="12" r="7"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/>',
+pular:'<circle cx="14" cy="4" r="2"/><path d="M6 10l5-3 3 3 4 1M11 7l-1 7 5 3v4M10 14l-5 4"/>',
+agachar:'<circle cx="13" cy="6" r="2"/><path d="M12 9l-3 5 6 1-1 5M9 14l-4 6M11 11l8 0"/>',
+recarregar:'<path d="M19 12a7 7 0 1 1-2-5M19 3v5h-5"/>',
+vida:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10v7M8.500 13.500h7"/>',
+pegar:'<path d="M8 12V5a1.500 1.500 0 0 1 3 0v5-6a1.500 1.500 0 0 1 3 0v6-4a1.500 1.500 0 0 1 3 0v9a6 6 0 0 1-11 3l-3-5c0-2 2-2 3 0z"/>',
+camera:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+granada:'<circle cx="12" cy="14" r="7"/><path d="M9 7V4h6v3M15 4l4 3"/>',
+sair:'<path d="M10 4H4v16h6M14 8l5 4-5 4M19 12H9"/>'};
+// nome, rótulo, ícone, x e y (fração da tela), tamanho (fração da altura)
+const BOTOES=[['analog','Andar','',.16,.68,.34],['tiro','Atirar','tiro',.84,.66,.22],['tiro2','Atirar 2','tiro',.09,.34,.15],['mira','Mirar','mira',.84,.38,.14],['pular','Pular','pular',.94,.50,.14],['agachar','Agachar','agachar',.93,.78,.13],
+['recarregar','Recarregar','recarregar',.72,.82,.12],['vida','Curar','vida',.31,.84,.12],['granada','Granada','granada',.40,.84,.12],['pegar','Pegar','pegar',.70,.52,.13],['arma1','Arma 1','',.55,.88,.11],['arma2','Arma 2','',.63,.88,.11],['camera','Câmera','camera',.70,.26,.10],['sair','Sair','sair',.30,.09,.09]];
+const padrao=()=>({op:.8,sens:1,b:Object.fromEntries(BOTOES.map(([k,,,x,y,s])=>[k,{x,y,s,o:1}]))});
+let salvos=ler('hud',{}),preset=salvos.atual===2?2:1,cfg,aparelho=ler('aparelho',null),editando=false,sel=null;
+const carrega=n=>{const d=padrao(),g=salvos['p'+n];if(g){d.op=g.op??d.op;d.sens=g.sens??d.sens;for(const k in d.b)Object.assign(d.b[k],g.b&&g.b[k])}return d};cfg=carrega(preset);
+const css=document.createElement('style');css.textContent=`
+#toque,#toque *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-sizing:border-box}
+#toque{position:fixed;inset:0;z-index:90;display:none;overflow:hidden;font:700 12px system-ui;color:#fff}
+#toque .t{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:#10151a99;border:2px solid #ffffff66;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;line-height:1.1;text-shadow:0 1px 2px #000}
+#toque .t svg{width:58%;height:58%;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#toque .t span{pointer-events:none}#toque .t.on{background:#ffb020cc}#toque .t.sel{border:3px solid #ffd020;box-shadow:0 0 14px #ffd020}
+#toque .bola{position:absolute;width:40%;height:40%;left:30%;top:30%;border-radius:50%;background:#ffffffaa;pointer-events:none}
+#toque .arma{border-radius:10px;aspect-ratio:auto}
+#toque.editando{background:#0006;z-index:210}
+#painel{position:absolute;left:50%;top:2%;transform:translateX(-50%);width:min(360px,62vw);max-height:96%;overflow:auto;padding:8px;background:#111820f5;border:1px solid #fff3;border-radius:8px;text-align:center}
+#painel div.l{display:flex;gap:6px;margin-bottom:6px}#painel button{flex:1;padding:8px 4px;border:0;border-radius:4px;background:#eee;color:#111;font:800 12px system-ui}#painel button.on{background:#ffc21a}
+#painel label{display:block;text-align:left;margin-top:4px}#painel input{width:100%;touch-action:pan-x;accent-color:#ffc21a}
+#armas{position:absolute;left:50%;top:20%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:70vw}
+#armas button{padding:8px 12px;border-radius:8px;border:2px solid #fff6;background:#10151acc;color:#fff;font:800 12px system-ui}
+#escolha{position:fixed;inset:0;z-index:220;display:flex;flex-wrap:wrap;gap:18px;align-content:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#2f5f8f,#0d151c 70%);color:#fff;font:700 16px system-ui;padding:16px;overflow:auto}
+#escolha h2{width:100%;text-align:center;margin:0}#escolha button{width:min(220px,42vw);padding:24px 10px;border-radius:18px;border:2px solid #dbe04a;background:#111a22;color:#fff;font:900 20px system-ui;cursor:pointer}#escolha small{display:block;margin-top:8px;font:13px system-ui;color:#aab8c5}
+#girar{position:fixed;inset:0;z-index:230;display:none;align-items:center;justify-content:center;text-align:center;background:#0d151c;color:#fff;font:800 22px system-ui;padding:30px}
+@media (orientation:portrait){body.celular #girar{display:flex}}`;
+document.head.append(css);
+const el=(tag,id,pai=document.documentElement)=>{const e=document.createElement(tag);if(id)e.id=id;pai.append(e);return e};
+const tela=el('div','toque'),girar=el('div','girar');girar.textContent='📱↻ Gire o celular para jogar';
+const armas=el('div','armas',tela),els={};
+for(const[k,rot,ic]of BOTOES){const d=el('div',null,tela);d.className='t'+(k.startsWith('arma')?' arma':'');d.dataset.k=k;d.innerHTML=k==='analog'?'<div class=bola></div>':ic?`<svg viewBox="0 0 24 24">${I[ic]}</svg>`:`<span>${rot}</span>`;d.setAttribute('aria-label',rot);els[k]=d}
+function desenha(){const W=innerWidth,H=innerHeight;for(const[k]of BOTOES){const c=cfg.b[k],d=els[k],t=c.s*Math.min(H,W*.6),larg=k.startsWith('arma')?t*1.5:t;d.style.width=larg+'px';d.style.height=t+'px';d.style.left=Math.max(larg/2,Math.min(W-larg/2,c.x*W))+'px';d.style.top=Math.max(t/2,Math.min(H-t/2,c.y*H))+'px';d.style.opacity=cfg.op*c.o;d.classList.toggle('sel',editando&&sel===k)}}
+// ---- ligação com o jogo ----
+const tecla=(code,desce)=>dispatchEvent(new KeyboardEvent(desce?'keydown':'keyup',{code,bubbles:true})),toca=code=>{tecla(code,true);tecla(code,false)};
+const ponte=()=>window.BR?window.ponteBR:window.ponteMissao;
+const presas=new Set(),segura=(code,v)=>{if(v===presas.has(code))return;v?presas.add(code):presas.delete(code);tecla(code,v)};
+let mirando=false,agachado=false;const tiros=new Set();
+function atira(id,v){v?tiros.add(id):tiros.delete(id);const p=ponte();p&&p.atirar(tiros.size>0)}
+function solta(){for(const c of[...presas])segura(c,false);tiros.clear();const p=window.ponteBR,m=window.ponteMissao;for(const q of[p,m])q&&(q.atirar(false),q.mirar(false));mirando=agachado=false;dedos.clear();els.analog.firstChild.style.transform='';for(const k in els)els[k].classList.remove('on')}
+const dedos=new Map();
+function analogico(x,y){const r=els.analog.getBoundingClientRect(),R_=r.width/2;let dx=(x-r.left-R_)/R_,dy=(y-r.top-R_)/R_;const n=Math.hypot(dx,dy);if(n>1){dx/=n;dy/=n}els.analog.firstChild.style.transform=`translate(${dx*R_*.6}px,${dy*R_*.6}px)`;
+segura('KeyW',dy<-.35);segura('KeyS',dy>.35);segura('KeyA',dx<-.35);segura('KeyD',dx>.35);segura('ShiftLeft',dy<-.85&&!agachado)}
+tela.addEventListener('pointerdown',e=>{if(e.target.closest('#painel'))return;const b=e.target.closest('.t'),k=b&&b.dataset.k;
+if(e.target.closest('#armas'))return;e.preventDefault();try{tela.setPointerCapture(e.pointerId)}catch(x){}
+if(editando){sel=k||null;if(k){const c=cfg.b[k];dedos.set(e.pointerId,{k,x:e.clientX,y:e.clientY,cx:c.x,cy:c.y})}painel();desenha();return}
+const d={k,x:e.clientX,y:e.clientY};dedos.set(e.pointerId,d);
+if(k==='analog')return analogico(d.x,d.y);
+if(!k)return;
+if(k==='tiro'||k==='tiro2'){atira(e.pointerId,true);b.classList.add('on')}
+else if(k==='mira'){mirando=!mirando;const p=ponte();p&&p.mirar(mirando);b.classList.toggle('on',mirando)}
+else if(k==='agachar'){agachado=!agachado;segura('KeyC',agachado);b.classList.toggle('on',agachado)}
+else{b.classList.add('on');if(k==='pular'){segura('Space',false);segura('Space',true)}else toca({recarregar:'KeyR',vida:'KeyQ',granada:'KeyG',pegar:'KeyE',arma1:'Digit1',arma2:'Digit2',camera:'KeyV',sair:'KeyL'}[k])}});
+tela.addEventListener('pointermove',e=>{const d=dedos.get(e.pointerId);if(!d)return;e.preventDefault();
+if(editando){const c=cfg.b[d.k];c.x=Math.max(0,Math.min(1,d.cx+(e.clientX-d.x)/innerWidth));c.y=Math.max(0,Math.min(1,d.cy+(e.clientY-d.y)/innerHeight));desenha();return}
+if(d.k==='analog')return analogico(e.clientX,e.clientY);
+if(!d.k||d.k==='tiro'||d.k==='tiro2'){const p=ponte();p&&p.olhar((e.clientX-d.x)*cfg.sens,(e.clientY-d.y)*cfg.sens);d.x=e.clientX;d.y=e.clientY}});
+const fim=e=>{const d=dedos.get(e.pointerId);if(!d)return;dedos.delete(e.pointerId);if(editando)return;const k=d.k;
+if(k==='analog'){els.analog.firstChild.style.transform='';for(const c of['KeyW','KeyS','KeyA','KeyD','ShiftLeft'])segura(c,false)}
+else if(k==='tiro'||k==='tiro2'){atira(e.pointerId,false);els[k].classList.remove('on')}
+else if(k&&k!=='mira'&&k!=='agachar'){if(k==='pular')segura('Space',false);els[k].classList.remove('on')}};
+tela.addEventListener('pointerup',fim);tela.addEventListener('pointercancel',fim);
+for(const t of['touchstart','touchend'])tela.addEventListener(t,e=>{if(!e.target.closest('#painel,#armas'))e.preventDefault()},{passive:false});
+tela.addEventListener('contextmenu',e=>e.preventDefault());
+// ---- editor ----
+let painelEl=null;
+function painel(){if(!painelEl){painelEl=el('div','painel',tela)}const c=sel&&cfg.b[sel],nome=c?BOTOES.find(b=>b[0]===sel)[1]:'todos os botões';
+painelEl.innerHTML=`<div class=l><button data-p=1 class="${preset===1?'on':''}">PRESET 1</button><button data-p=2 class="${preset===2?'on':''}">PRESET 2</button></div>
+<div class=l><button data-a=sair>⮐ Sair</button><button data-a=zerar>↺ Padrão</button><button data-a=salvar class=on>💾 Salvar</button></div>
+<small>Toque num botão e arraste. Ajustando: <b>${nome}</b></small>
+<label>Transparência <b>${Math.round((c?c.o:cfg.op)*100)}%</b><input type=range data-r=op min=15 max=100 value=${Math.round((c?c.o:cfg.op)*100)}></label>
+<label>Tamanho <b>${c?Math.round(c.s*100):'100'}%</b><input type=range data-r=tam min=${c?5:60} max=${c?50:150} value=${c?Math.round(c.s*100):100}></label>
+<label>Sensibilidade da câmera <b>${Math.round(cfg.sens*100)}%</b><input type=range data-r=sens min=30 max=250 value=${Math.round(cfg.sens*100)}></label>`;
+painelEl.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{preset=+b.dataset.p;salvos.atual=preset;grava('hud',salvos);cfg=carrega(preset);sel=null;painel();desenha()});
+painelEl.querySelector('[data-a=sair]').onclick=fecha;
+painelEl.querySelector('[data-a=zerar]').onclick=()=>{cfg=padrao();sel=null;painel();desenha()};
+painelEl.querySelector('[data-a=salvar]').onclick=e=>{salvos['p'+preset]=cfg;salvos.atual=preset;e.target.textContent=grava('hud',salvos)?'✔ Salvo':'Não salvou'};
+let base=null;painelEl.querySelectorAll('[data-r]').forEach(r=>r.oninput=()=>{const v=r.value/100,t=r.dataset.r;
+if(t==='sens')cfg.sens=v;else if(t==='op')c?c.o=v:cfg.op=v;else if(c)c.s=v;else{base=base||Object.fromEntries(BOTOES.map(([k])=>[k,cfg.b[k].s]));for(const[k]of BOTOES)cfg.b[k].s=base[k]*v}
+r.previousElementSibling.textContent=r.value+'%';desenha()})}
+function abre(){solta();editando=true;sel=null;cfg=carrega(preset);tela.classList.add('editando');tela.style.display='block';armas.innerHTML='';for(const k in els)els[k].style.display='';painel();desenha()}
+function fecha(){editando=false;sel=null;dedos.clear();cfg=carrega(preset);tela.classList.remove('editando');if(painelEl){painelEl.remove();painelEl=null}tela.style.display='none';desenha()}
+// ---- mostrar só durante a partida ----
+let visivel=false,listaArmas='';
+setInterval(()=>{if(editando||aparelho!=='celular')return;const p=ponte(),e=p&&p.estado();
+if(!e||!e.jogando){if(visivel){visivel=false;solta();tela.style.display='none'}return}
+if(!visivel){visivel=true;tela.style.display='block';desenha()}
+els.pegar.style.display=e.perto?'':'none';els.sair.style.display=e.sair?'':'none';els.vida.style.display=window.BR?'':'none';els.granada.style.display=window.BR?'none':'';
+if(e.nomes){els.arma1.innerHTML=`<span>${e.nomes[0]||'1'}</span>`;els.arma2.innerHTML=`<span>${e.nomes[1]||'2'}</span>`}
+const l=JSON.stringify(e.escolher||[]);if(l!==listaArmas){listaArmas=l;armas.innerHTML='';(e.escolher||[]).forEach((n,i)=>{const b=el('button',null,armas);b.textContent=n;b.onclick=()=>toca('Digit'+(i+1))})}},120);
+addEventListener('resize',desenha);addEventListener('blur',()=>{if(visivel)solta()});
+// ---- escolha do aparelho ----
+function usar(a){aparelho=a;grava('aparelho',a);const cel=a==='celular';document.body.classList.toggle('celular',cel);
+const d=document.getElementById('d');if(cel&&d)d.innerHTML=d.innerHTML.replace('Precisa de teclado e mouse.','No celular, use os botões na tela.');
+if(cel){Element.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};try{R.setPixelRatio(Math.min(devicePixelRatio,1.25));R.setSize(innerWidth,innerHeight)}catch(e){}}
+else{solta();visivel=false;tela.style.display='none'}}
+function telaCheia(){try{const q=document.documentElement.requestFullscreen();q&&q.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
+window.ehCelular=()=>aparelho==='celular';
+window.escolherAparelho=depois=>{const d=el('div','escolha');d.innerHTML='<h2>Como você vai jogar?</h2><button data-a=pc>🖥️ PC<small>Teclado e mouse</small></button><button data-a=celular>📱 CELULAR<small>Controles na tela</small></button>';
+d.querySelectorAll('button').forEach(b=>b.onclick=()=>{const mudou=aparelho==='celular'&&b.dataset.a==='pc';d.remove();if(mudou){grava('aparelho','pc');recarregar();return}usar(b.dataset.a);if(b.dataset.a==='celular')telaCheia();depois&&depois()})};
+window.botoesAparelho=ui=>{const novo=(t,top,f)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=`right:2vw;top:${top}vh;width:20vw;height:8vh;padding:0 4px;font-size:min(14px,3.2vh);line-height:1.1;white-space:nowrap;overflow:hidden`;b.onclick=f;ui.append(b)};
+if(aparelho==='celular'){novo('🎮 Configurar HUD',14,abre);novo('⛶ Tela cheia',23,telaCheia)}
+novo(aparelho==='celular'?'🖥️ Mudar para PC':'📱 Mudar para celular',aparelho==='celular'?32:14,()=>window.escolherAparelho(()=>window.lobbyBR&&lobbyBR()))};
+if(aparelho)usar(aparelho);
+})();
 </script>
 <script src="settings.js"></script>
 </body></html>

@@ -762,11 +762,12 @@ u.cd-=dt;u.t+=dt;let bob=0;
 if(u.air==='plane'){const ok=plane.position.z<170;lamp.material.color.set(ok?0x20ff40:0xff2a1a);p.copy(plane.position);tip=ok?'LUZ VERDE — ESPAÇO para saltar':'Aguarde a luz verde';if(plane.position.z<-170)pular(u);somAr(.05,500,.09)}
 else if(u.air==='exit')sairAviao(u,dt);
 else if(u.air){u.jt+=dt;if(u.air==='free'&&u.jt<1.2)u.pitch+=(-.7-u.pitch)*Math.min(1,dt*2.5);fall(u,dt,dx,dz);somAr(u.air==='free'?.22:.06,u.air==='free'?(K2.ShiftLeft?2200:1300):500,0);tip=u.air==='free'?'WASD guia · Shift mergulha · V câmera · ESPAÇO abre o paraquedas':''}
-else{somAr(0,400,0);healTick(u,dt);const wet=!v2&&H(p.x,p.z)<-.4,sp=(u.heal>0?2:K2.KeyC?2.5:K2.ShiftLeft&&f>0?8:5)*(wet?.6:1);if(f||s){go(p,dx*sp*dt,dz*sp*dt);bob=Math.sin(now2*sp*2)*.05}
-u.vy-=18*dt;const chao=piso(p.x,p.z,p.y);let y=p.y+u.vy*dt;u.jy=1;if(y<=chao||(u.vy<=0&&y-chao<.35)){y=chao;u.vy=0;u.jy=0}p.y=y;
+else{somAr(0,400,0);healTick(u,dt);const wet=!v2&&H(p.x,p.z)<-.4,sp=(u.heal>0?2:K2.KeyC?2.5:K2.ShiftLeft&&f>0?8:5)*(wet?.6:1);if(f||s){go(p,dx*sp*dt,dz*sp*dt);bob=ads||fire?0:Math.sin(now2*sp*2)*.035}
+u.vy-=18*dt;const chao=piso(p.x,p.z,p.y);let y=p.y+u.vy*dt;u.jy=1;if(y<=chao||(u.vy<=0&&y-chao<.55&&!u.jy)){y=chao;u.vy=0;u.jy=0}p.y=y;
 if((fire)&&u.cd<=0&&u.heal<=0){if(u.mag>0){{const d=V(0,0,-1).applyQuaternion(C.quaternion);if(u.tp)d.multiplyScalar(40).add(C.position).sub(eyeY(u)).normalize();fireGun(u,d)}if(!G[u.w].auto)fire=false}else reload()}
 let near=null;for(const it of[...drops]){if(d2(p,it.g.position)<2.2){if(G[it.k])near=it;else if(it.k==='col'?u.arm<50:u.meds[it.k]<5){take(it);give(u,it.k);feed('Pegou '+ITEM[it.k][0])}}}u.near=near;if(near)tip=`E — pegar ${G[near.k].n}`;if(u.heal>0)tip=`Curando… ${u.heal.toFixed(1)}s`}
-const livre=u.air==='free',aberto=u.air==='chute',h=u.air==='plane'||u.air==='exit'?1.65:u.air?1.5:K2.KeyC||u.heal>0?1.1:1.65,sh=livre?.012:u.air==='plane'?.006:0;C.position.set(p.x+rnd(-sh,sh),p.y+h+bob+rnd(-sh,sh),p.z);C.rotation.set(u.pitch,u.yaw,livre?Math.sin(now2*2.3)*.025:aberto?Math.sin(now2*1.4)*.015:0);
+const livre=u.air==='free',aberto=u.air==='chute',h=u.air==='plane'||u.air==='exit'?1.65:u.air?1.5:K2.KeyC||u.heal>0?1.1:1.65,sh=livre?.012:u.air==='plane'?.006:0;if(u.air||u.jy||u.alt===undefined||Math.abs(p.y-u.alt)>1.2)u.alt=p.y;else u.alt+=(p.y-u.alt)*Math.min(1,dt*10);
+C.position.set(p.x+rnd(-sh,sh),u.alt+h+bob+rnd(-sh,sh),p.z);C.rotation.set(u.pitch,u.yaw,livre?Math.sin(now2*2.3)*.025:aberto?Math.sin(now2*1.4)*.015:0);
 const tp=u.tp&&u.air!=='plane'&&u.air!=='exit';u.g.visible=!!(tp||aberto);if(u.sk)u.sk.m.visible=!!tp;u.rf.visible=!!(tp&&!u.air);arms.visible=!tp&&(livre||aberto);if(arms.visible)bracosAr(aberto,now2);if(tp){u.g.rotation.y=u.yaw+Math.PI;if(!u.air)anim(u,f||s?(K2.ShiftLeft?8:5):0,dt,fire||ads);const off=V(.6,.3,u.air?4:2.4).applyQuaternion(C.quaternion),n_=off.length();off.normalize();C.position.addScaledVector(off,u.air?n_:Math.max(.2,cover(C.position,off,n_)-.2))}
 C.fov+=((ads?48:livre?(K2.ShiftLeft?98:88):75)-C.fov)*Math.min(1,dt*(u.air?5:12));C.updateProjectionMatrix();gunV.visible=!u.air&&!u.tp;if(gunV.userData.k!==u.w+skinSel){gunV.userData.k=u.w+skinSel;montar(u.w)}
 gunV.position.lerp(V(ads?0:.2,ads?-miraY:-.215+bob*.3,ads?-.45:-.55),Math.min(1,dt*16));{const k=(u.kick||0)*(ads?.3:1);gunV.rotation.set(k*.09,0,Math.sin(now2*45)*k*.02);gunV.position.z+=k*.03;gunV.position.y+=k*.006}clarao.visible=u.kick>.55;clarao.rotation.z=rnd(0,3);$b('x').style.opacity=ads&&!u.tp||u.air?0:1;u.kick=Math.max(0,(u.kick||0)-dt*8);$b('tip').textContent=tip}
@@ -853,14 +854,16 @@ if(!nos||!eles){d.fim=1;mode='over';fire=false;document.exitPointerLock();ui.inn
 function carregar4(ok){if(M4)return ok();if(M4===0)return;M4=0;const aviso=t=>{const n=$b('note');if(n)n.textContent=t};aviso('Carregando Dust 2…');
 new THREE.GLTFLoader().load('dust2.glb',gl=>{const m=gl.scene,g=new THREE.Group();g.add(m);
 let bb=new THREE.Box3().setFromObject(m);const esc=112/(bb.max.x-bb.min.x),c=bb.getCenter(V());m.scale.multiplyScalar(esc);m.position.set(-c.x*esc,Y0-bb.min.y*esc,-c.z*esc);g.updateMatrixWorld(true);
-bb=new THREE.Box3().setFromObject(g);const lo=bb.min,E=.4,X=Math.ceil((bb.max.x-lo.x)/E)+1,Y=Math.ceil((bb.max.y-lo.y)/E)+1,Z=Math.ceil((bb.max.z-lo.z)/E)+1,vx=new Uint8Array(X*Y*Z),a=V(),b=V(),d=V(),q=V();
+bb=new THREE.Box3().setFromObject(g);const lo=bb.min,E=.4,X=Math.ceil((bb.max.x-lo.x)/E)+1,Y=Math.ceil((bb.max.y-lo.y)/E)+1,Z=Math.ceil((bb.max.z-lo.z)/E)+1,vx=new Uint8Array(X*Y*Z),topo=new Float32Array(X*Y*Z),e1=V(),e2=V(),a=V(),b=V(),d=V(),q=V();
 g.traverse(o=>{o.matrixAutoUpdate=false;if(!o.isMesh)return;const map=o.material.map;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=4}o.material=new THREE.MeshBasicMaterial({map,side:2});
 const P_=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:P_.count,get=(v,i)=>v.fromBufferAttribute(P_,I?I.getX(i):i).applyMatrix4(o.matrixWorld);
 for(let t=0;t<n;t+=3){get(a,t);get(b,t+1);get(d,t+2);const k=Math.ceil(Math.max(a.distanceTo(b),a.distanceTo(d),b.distanceTo(d))/.3)||1;
-for(let i=0;i<=k;i++)for(let j=0;i+j<=k;j++){const u=i/k,w=j/k,r=1-u-w,x=(a.x*r+b.x*u+d.x*w-lo.x)/E|0,y=(a.y*r+b.y*u+d.y*w-lo.y)/E|0,z=(a.z*r+b.z*u+d.z*w-lo.z)/E|0;vx[(x*Y+y)*Z+z]=1}}});
+e1.copy(b).sub(a);e2.copy(d).sub(a);e1.cross(e2);const plano=Math.abs(e1.y)>.6*e1.length();
+for(let i=0;i<=k;i++)for(let j=0;i+j<=k;j++){const u=i/k,w=j/k,r=1-u-w,x=(a.x*r+b.x*u+d.x*w-lo.x)/E|0,y=(a.y*r+b.y*u+d.y*w-lo.y)/E|0,z=(a.z*r+b.z*u+d.z*w-lo.z)/E|0;const c=(x*Y+y)*Z+z;vx[c]=1;if(plano)topo[c]=Math.max(topo[c],a.y*r+b.y*u+d.y*w-lo.y)}}});
 const solido=(x,y,z)=>{const i=Math.floor((x-lo.x)/E),j=Math.floor((y-lo.y)/E),k=Math.floor((z-lo.z)/E);if(i<0||k<0||i>=X||k>=Z)return true;return j>=0&&j<Y&&vx[(i*Y+j)*Z+k]===1};
-const chao=(x,z,y)=>{for(let h=y+.55;h>lo.y;h-=E)if(solido(x,h,z))return lo.y+(Math.floor((h-lo.y)/E)+1)*E;return lo.y};
-const preso=(x,z,y)=>[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].some(([i,k])=>[.75,1.2,1.7].some(h=>solido(x+i,y+h,z+k)));
+const bloco=y=>lo.y+(Math.floor((y-lo.y)/E+.001)+1)*E;
+const chao=(x,z,y)=>{for(let h=bloco(y)+.55;h>lo.y;h-=E)if(solido(x,h,z)){const j=Math.floor((h-lo.y)/E),c=((Math.floor((x-lo.x)/E))*Y+j)*Z+Math.floor((z-lo.z)/E);return lo.y+(topo[c]||(j+1)*E-.01)}return lo.y};
+const preso=(x,z,y)=>{const b_=bloco(y);return[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].some(([i,k])=>[.75,1.2,1.7].some(h=>solido(x+i,b_+h,z+k)))};
 const raio=(o,v,max)=>{for(let t=.2;t<max;t+=.25)if(solido(o.x+v.x*t,o.y+v.y*t,o.z+v.z*t))return t;return max};
 // grade de caminhos: espalha a partir da base para saber por onde dá para andar
 const nx=Math.ceil(bb.max.x-lo.x),nz=Math.ceil(bb.max.z-lo.z),cel=p=>lim(p.x-lo.x|0,0,nx-1)+nx*lim(p.z-lo.z|0,0,nz-1),alt=new Float32Array(nx*nz).fill(NaN),volta=Array.from({length:nx*nz},()=>[]);

@@ -613,7 +613,7 @@ ${SKINS.map((x,i)=>`<button id=b_k${i} style="left:calc(2vw + ${i} * min(21vh, $
 $b('m0').onclick=lobby;$b('m2').onclick=mission;SKINS.forEach((x,i)=>$b('k'+i).onclick=()=>{skinSel=x[0];try{localStorage.setItem('skin',skinSel)}catch(e){}skinsTela()})}
 function mission(){if(state!=='start'){location.hash='missao';recarregar();return}clearMatch();window.BR=false;cam.add(arms);equipMissao();ui.remove();document.body.classList.remove('br')}
 // ===== partida =====
-function start(){if(mapaSel==='cidade'&&!M3)return carregarCidade(start);clearMatch();if(mapaSel==='cidade'){cid=1;M3.g.visible=true;vale.visible=false}domo.visible=true;AC=AC||new AudioContext();AC.resume();ligarSom();mode='play';log=[];mortos=[];C.fov=75;C.updateProjectionMatrix();Q.fog=new THREE.Fog(0xc3d8e4,90,650);
+function start(){if(mapaSel==='cidade'&&!M3)return carregarCidade(start);clearMatch();if(mapaSel==='cidade'){cid=1;M3.g.visible=true;vale.visible=false}domo.visible=true;navAtual();AC=AC||new AudioContext();AC.resume();ligarSom();mode='play';log=[];mortos=[];C.fov=75;C.updateProjectionMatrix();Q.fog=new THREE.Fog(0xc3d8e4,90,650);
 P2=soldier(0xffffff,skinSel);P2.name=window.NICK||'Você';P2.g.visible=false;give(P2,'pistola');Object.assign(P2,{k:0,air:'plane',yaw:Math.PI,pitch:0,vy:0,t:0});
 plane.position.set(0,ALT,230);P2.g.position.set(0,ALT,232);Q.add(plane);C.add(arms);
 const N='Rocha Lince Falcão Onça Jaguar Sombra Trovão Víbora Lobo Puma Corvo Tigre Águia Cobra Raio Brasa Norte Pedra Fênix Gavião Boto Arara Sucuri'.split(' ');
@@ -643,21 +643,120 @@ const v=u.air==='free'?(u===P2&&K2.ShiftLeft?36:26):9,s=u.air==='free'?20:11;p.y
 const f=piso(p.x,p.z,p.y);if(p.y<=f){u.air=null;p.y=f;u.vy=0;u.jy=0;u.g.remove(u.ch);if(u===P2){bang(.3,.25);u.pitch*=.3;if(u.sk)u.sk.m.visible=true}while(blockedB(p.x,p.z,p.y))p.x+=.5}}
 function zoneTick(dt){const z=zone;z.t-=dt;if(z.t<=0){if(!z.shr){z.shr=true;z.t=30;z.o={x:z.x,z:z.z,r:z.r}}else{z.shr=false;z.ph++;z.t=30;z.nr=Math.max(3,z.r*.5);z.nx=z.x+rnd(-.4,.4)*z.r;z.nz=z.z+rnd(-.4,.4)*z.r}}
 if(z.shr){const k=1-z.t/30;for(const a of['x','z','r'])z[a]=z.o[a]+(z['n'+a]-z.o[a])*k}z.m.position.set(z.x,20,z.z);z.m.scale.set(z.r,1,z.r)}
+// ===== IA dos bots: decora o mapa (grade de navegação + A* + memória) =====
+const PASSOS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function criarNav(piso_,preso_,x0,x1,z0,z1,c,sementes){
+const nx=Math.ceil((x1-x0)/c),nz=Math.ceil((z1-z0)/c),N=nx*nz,alt=new Float32Array(N).fill(NaN),lig=new Uint8Array(N),
+px=i=>x0+(i%nx+.5)*c,pz=i=>z0+((i/nx|0)+.5)*c,id=(x,z)=>{const a=Math.floor((x-x0)/c),b=Math.floor((z-z0)/c);return a<0||b<0||a>=nx||b>=nz?-1:a+nx*b};
+const fila=[];for(const s of sementes){const i=id(s.x,s.z);if(i<0||!isNaN(alt[i]))continue;const y=piso_(px(i),pz(i),s.y);if(preso_(px(i),pz(i),y))continue;alt[i]=y;fila.push(i)}
+// anda o mapa inteiro e anota de cada ponto para onde dá para ir
+for(let h=0;h<fila.length;h++){const i=fila[h],y=alt[i],a=i%nx,b=i/nx|0,x=px(i),z=pz(i);
+for(let d=0;d<8;d++){const[u,v]=PASSOS[d],a2=a+u,b2=b+v;if(a2<0||b2<0||a2>=nx||b2>=nz)continue;if(d>3&&!((lig[i]>>(u>0?0:1))&(lig[i]>>(v>0?2:3))&1))continue;
+const k=a2+nx*b2,xm=x+u*c/2,zm=z+v*c/2,ym=piso_(xm,zm,y);if(y-ym>3||preso_(xm,zm,ym))continue;const yk=piso_(px(k),pz(k),ym);if(ym-yk>3||preso_(px(k),pz(k),yk))continue;
+if(isNaN(alt[k])){alt[k]=yk;fila.push(k)}if(Math.abs(alt[k]-yk)<.6)lig[i]|=1<<d}}
+// custo extra perto de parede, para o bot andar no meio dos corredores e portas
+const custo=new Float32Array(N);for(const i of fila){let n=0;for(let d=0;d<8;d++)n+=(lig[i]>>d)&1;custo[i]=(8-n)*.35}
+const perto=(p,y)=>{const a=Math.floor((p.x-x0)/c),b=Math.floor((p.z-z0)/c);for(let r=0;r<12;r++){let m=-1,md=1e9;for(let u=-r;u<=r;u++)for(let v=-r;v<=r;v++){if(Math.max(Math.abs(u),Math.abs(v))!==r)continue;const A=a+u,B=b+v;if(A<0||B<0||A>=nx||B>=nz)continue;const k=A+nx*B;if(isNaN(alt[k])||(y!==undefined&&Math.abs(alt[k]-y)>1.3))continue;const d=(px(k)-p.x)**2+(pz(k)-p.z)**2;if(d<md){md=d;m=k}}if(m>=0)return m}return-1};
+const G_=new Float32Array(N),ant=new Int32Array(N),visto=new Uint32Array(N),feito=new Uint32Array(N);let vez=0;
+const ponto=i=>({x:px(i),y:alt[i],z:pz(i)});
+function rota(de,para){let s=perto(de,de.y),f=perto(para,para.y||undefined);if(s<0)s=perto(de);if(f<0)f=perto(para);if(s<0||f<0)return null;vez++;
+const heap=[],poe=(i,p)=>{let n=heap.length;heap.push(null);while(n){const q=(n-1)>>1;if(heap[q][0]<=p)break;heap[n]=heap[q];n=q}heap[n]=[p,i]},tira=()=>{const t=heap[0],u=heap.pop();if(heap.length){let n=0;for(;;){let m=2*n+1;if(m>=heap.length)break;if(m+1<heap.length&&heap[m+1][0]<heap[m][0])m++;if(heap[m][0]>=u[0])break;heap[n]=heap[m];n=m}heap[n]=u}return t[1]};
+const hh=i=>{const u=Math.abs(i%nx-f%nx),v=Math.abs((i/nx|0)-(f/nx|0));return Math.max(u,v)+.414*Math.min(u,v)};
+G_[s]=0;ant[s]=s;visto[s]=vez;poe(s,hh(s));let melhor=s,mh=hh(s),n=0;
+while(heap.length&&n++<60000){const i=tira();if(feito[i]===vez)continue;feito[i]=vez;const h=hh(i);if(h<mh){mh=h;melhor=i}if(i===f)break;
+for(let d=0;d<8;d++){if(!((lig[i]>>d)&1))continue;const k=i+PASSOS[d][0]+nx*PASSOS[d][1],g=G_[i]+(d>3?1.414:1)+custo[k];if(visto[k]!==vez||g<G_[k]){visto[k]=vez;G_[k]=g;ant[k]=i;poe(k,g+hh(k))}}}
+const r=[];for(let i=melhor;i!==s;i=ant[i])r.push(ponto(i));return r.reverse()}
+// dá para ir em linha reta? (usado para cortar o zigue-zague)
+function reta(a,b){const dx=b.x-a.x,dz=b.z-a.z,n=Math.ceil(Math.hypot(dx,dz)/.3)||1;let y=a.y;for(let i=1;i<=n;i++){const x=a.x+dx*i/n,z=a.z+dz*i/n,yk=piso_(x,z,y);if(y-yk>.9||preso_(x,z,yk))return false;y=yk}return Math.abs(y-b.y)<.8}
+// pontos estratégicos espalhados pelo mapa (o que o bot "decora")
+const abertos=fila.filter(i=>custo[i]<.5),base=abertos.length?abertos:fila,pontos=[];
+if(base.length){const passo=Math.max(1,base.length/1500|0),amostra=base.filter((_,i)=>i%passo===0),dist=amostra.map(()=>1e18);let at=amostra[0];for(let n=0;n<Math.min(28,amostra.length);n++){pontos.push(ponto(at));let m=0;amostra.forEach((i,j)=>{dist[j]=Math.min(dist[j],(px(i)-px(at))**2+(pz(i)-pz(at))**2);if(dist[j]>dist[m])m=j});at=amostra[m]}}
+// passo com a mesma regra usada para decorar o mapa (sobe degraus sem enroscar)
+function andar(p,dx,dz){for(const[u,v]of[[dx,dz],[dx,0],[0,dz]]){if(!u&&!v)continue;const x=p.x+u,z=p.z+v,y=piso_(x,z,p.y);if(y-p.y<.9&&!preso_(x,z,y)){p.x=x;p.z=z;if(y>p.y)p.y=y;return true}}return false}
+return{rota,reta,andar,perto,ponto,pontos,total:fila.length}}
+function navAtual(){
+if(v2){const M=v2.M;if(!M.nav){const q=v2.quatro,y=Y0+(q?16:3),s=q?[[-31,45],[34,-40]]:[[0,56],[0,-56]];M.nav=criarNav(M.piso,M.preso,-70,70,-70,70,q?.7:.8,s.map(([x,z])=>({x,z,y:M.piso(x,z,y)})))}return M.nav}
+if(cid){if(!M3.nav)M3.nav=criarNav(M3.piso,M3.preso,-110,110,-90,90,.8,M3.livre.map(p=>({x:p.x,z:p.z,y:0})));return M3.nav}
+if(!vale.nav){const s=[];for(let x=-L+1;x<L;x+=6)for(let z=-L+1;z<L;z+=6)s.push({x,z,y:H(x,z)});
+const n=1200,R_=L,m=new Uint8Array((2*R_)**2);for(const b of walls){if(b.roof||b.y0>1)continue;for(let x=Math.floor(b.x-b.w-.45);x<=b.x+b.w+.45;x++)for(let z=Math.floor(b.z-b.d-.45);z<=b.z+b.d+.45;z++)if(Math.abs(x+.5-b.x)<b.w+.45&&Math.abs(z+.5-b.z)<b.d+.45&&x>=-R_&&z>=-R_&&x<R_&&z<R_)m[(x+R_)*2*R_+z+R_]=1}
+vale.nav=criarNav((x,z)=>H(x,z),(x,z)=>Math.abs(x)>=R_||Math.abs(z)>=R_||m[(Math.floor(x)+R_)*2*R_+Math.floor(z)+R_]===1,-L,L,-L,L,1,s)}
+return vale.nav}
+let cotaQuadro=-1,cota=0;
+// leva o bot até o destino seguindo a rota decorada; devolve o ângulo em que andou
+function seguir(b,alvo,sp,dt){const nav=navAtual(),p=b.g.position;
+if(cotaQuadro!==now2){cotaQuadro=now2;cota=3}
+const mudou=!b.dest||Math.hypot(b.dest.x-alvo.x,b.dest.z-alvo.z)>2.5;b.tr=(b.tr||0)-dt;
+if((mudou||!b.rota||b.tr<=0)&&cota>0){cota--;b.rota=nav.rota(p,alvo);b.dest={x:alvo.x,z:alvo.z};b.tr=rnd(1.5,2.5)}
+const r=b.rota;if(!r)return null;
+while(r.length&&Math.hypot(r[0].x-p.x,r[0].z-p.z)<.45)r.shift();
+if(r.length>1){const aqui={x:p.x,y:p.y,z:p.z};for(let i=Math.min(6,r.length-1);i>0;i--)if(nav.reta(aqui,r[i])){r.splice(0,i);break}}
+if(!r.length)return null;
+let a=Math.atan2(r[0].x-p.x,r[0].z-p.z);if(b.av>0){b.av-=dt;a+=b.ad}
+const passo=Math.min(sp*dt,Math.max(.05,Math.hypot(r[0].x-p.x,r[0].z-p.z)));nav.andar(p,Math.sin(a)*passo,Math.cos(a)*passo);
+// anti-travamento: se quase não saiu do lugar, desvia e refaz o caminho
+b.tm=(b.tm||0)+dt;if(!b.marca)b.marca={x:p.x,z:p.z};
+if(b.tm>.6){if(Math.hypot(p.x-b.marca.x,p.z-b.marca.z)<sp*.18){b.av=rnd(.25,.5);b.ad=pick([-1.5,1.5,-2.4,2.4]);b.rota=null;b.falhas=(b.falhas||0)+1;if(b.falhas>2){const k=nav.perto(p,p.y);if(k>=0){const q=nav.ponto(k);p.set(q.x,q.y,q.z)}b.falhas=0;b.meta=null}}else b.falhas=0;b.marca={x:p.x,z:p.z};b.tm=0}
+return a}
+function virar(b,a,dt,k=10){const d=Math.atan2(Math.sin(a-b.g.rotation.y),Math.cos(a-b.g.rotation.y));b.g.rotation.y+=d*Math.min(1,dt*k)}
+// visão com campo de visão (não enxerga pelas costas, a não ser de perto, ouvindo tiro ou levando dano)
+function enxerga(b,t){const p=b.g.position,q=t.g.position,d=d2(p,q);if(d>12&&t!==b.foe&&performance.now()-(t.g.userData.mira||0)>700){const a=Math.atan2(q.x-p.x,q.z-p.z)-b.g.rotation.y;if(Math.cos(a)<-.15)return false}return see(eyeY(b),eyeY(t))}
+// lugar próximo onde o inimigo não enxerga (para recarregar / se proteger)
+function abrigo(b,ini){const nav=navAtual(),p=b.g.position;for(let i=0;i<14;i++){const a=rnd(0,7),r=rnd(2,9),k=nav.perto({x:p.x+Math.sin(a)*r,z:p.z+Math.cos(a)*r},p.y);if(k<0)continue;const q=nav.ponto(k);if(!see(V(q.x,q.y+1.5,q.z),eyeY(ini)))return q}return null}
+function combate(b,t,dt){const p=b.g.position,q=t.g.position,d=d2(p,q),a=Math.atan2(q.x-p.x,q.z-p.z),w=G[b.w];
+if(!b.viu){b.cd=Math.max(b.cd,rnd(.3,.65));b.foco=0;b.rota=null}b.foco=(b.foco||0)+dt;
+const semBala=b.mag<=0||(b.recarga>0),fraco=b.hp<35;
+if(b.mag<=0&&!(b.recarga>0))b.recarga=1.8;
+if((semBala||fraco)&&!b.cob&&Math.random()<dt*3)b.cob=abrigo(b,t);
+if(b.cob){if(seguir(b,b.cob,4.8,dt)===null||d2(p,b.cob)<.8)b.cob=null}
+else{if((b.tl=(b.tl||0)-dt)<=0){b.tl=rnd(.4,1.1);b.side=pick([-1,1,b.side||1])}
+const frente=d>w.r*.45?1:d<5?-1:0,ox=p.x,oz=p.z;navAtual().andar(p,(Math.cos(a)*b.side*2.4+Math.sin(a)*frente*2.6)*dt,(-Math.sin(a)*b.side*2.4+Math.cos(a)*frente*2.6)*dt);if(Math.hypot(p.x-ox,p.z-oz)<dt){b.side=-b.side}}
+virar(b,a,dt,14);
+if(b.cd<=0&&!semBala&&d<w.r*1.2&&!(b.heal>0)){const v=eyeY(t).add(V(0,-.45,0)).sub(eyeY(b)).normalize(),erro=Math.max(.028,.075-b.foco*.02);v.add(V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(erro)).normalize();fireGun(b,v)}}
+function recarga(b,dt){if(b.recarga>0&&(b.recarga-=dt)<=0)b.mag=G[b.w].mag}
+// 2v2 e 4v4: trabalho em equipe, memória de onde o inimigo foi visto/ouvido e patrulha por rotas variadas
+function iaTime(b,dt){const d=v2,nav=navAtual(),p=b.g.position,ox=p.x,oz=p.z,lado=b.amigo?'A':'B';
+b.cd-=dt;b.scan=(b.scan||0)-dt;recarga(b,dt);
+d.mem=d.mem||{A:null,B:null};
+const rivais=(b.amigo?bots.filter(e=>!e.amigo):[P2,...bots.filter(e=>e.amigo)]).filter(e=>e.hp>0).sort((m,n)=>d2(p,m.g.position)-d2(p,n.g.position));if(!rivais.length){anim(b,0,dt,false);return}
+const avisa=e=>{const q=e.g.position;d.mem[lado]={x:q.x,y:q.y,z:q.z,t:d.t}};
+if(b.scan<=0){b.scan=.12+Math.random()*.1;b.ve=rivais.find(e=>enxerga(b,e));if(b.ve)avisa(b.ve);else{const s=rivais.find(e=>performance.now()-(e.g.userData.mira||0)<600&&d2(p,e.g.position)<45);if(s)avisa(s);if(b.foe&&b.foe.hp>0&&b.hp<(b.hpa??100))avisa(b.foe)}b.hpa=b.hp}
+const ve=b.ve&&b.ve.hp>0?b.ve:null;let a=null;
+if(ve){combate(b,ve,dt)}
+else{b.cob=null;if(b.mag<G[b.w].mag*.5&&!(b.recarga>0))b.recarga=1.8;
+const m=d.mem[lado];let alvo=null,sp=4.6;
+if(m&&d.t-m.t<8){alvo=m;if(d2(p,m)<2)d.mem[lado]=null}
+else if(d.t-d.espera>35||rivais.length===1&&d.t-d.espera>20)alvo=rivais[0].g.position;
+else if(b.amigo&&P2.hp>0&&bots.indexOf(b)===0&&d2(p,P2.g.position)>4)alvo=P2.g.position,sp=5.2;
+else if(b.amigo&&bots.indexOf(b)===0&&P2.hp>0)alvo=null;
+else{if(!b.meta||d2(p,b.meta)<1.5){
+// escolhe uma rota: avança rumo à base inimiga passando por um ponto diferente dos colegas
+const base=b.amigo?{x:d.quatro?34:0,z:d.quatro?-40:-56}:{x:d.quatro?-31:0,z:d.quatro?45:56},usados=bots.filter(e=>e!==b&&e.amigo===b.amigo&&e.meta).map(e=>e.meta),
+longe=d2(p,base),op=nav.pontos.filter(q=>d2(p,q)>8&&d2(q,base)<longe+(b.etapa>2?60:4)&&!usados.some(u=>d2(u,q)<6));
+b.meta=op.length?pick(op):pick(nav.pontos);b.etapa=(b.etapa||0)+1}alvo=b.meta}
+if(alvo){a=seguir(b,alvo,sp,dt);if(a===null&&alvo===b.meta&&b.rota&&!b.rota.length)b.meta=null}
+if(a!==null)virar(b,a,dt);else if(!alvo)virar(b,P2.yaw+Math.PI,dt,3)}
+b.viu=!!ve;p.y=Math.max(d.M.piso(p.x,p.z,p.y),p.y-12*dt);anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,!!ve)}
 function botTick(b,dt){const p=b.g.position;if(b.dead){b.mr=b.mr||(window.morte&&morte(b)?1:2);if(b.mr===2){b.dead=Math.min(1,b.dead+dt*2.2);b.g.rotation.x=-1.5*b.dead*b.dead}return}
 if(b.air==='plane'){if((b.jt-=dt)<=0){b.air='free';b.g.visible=true;p.copy(plane.position).add(V(rnd(-2,2),-3,4))}return}
 if(b.air){const d=b.goal.clone().sub(p).setY(0);const n=d.length()||1;d.multiplyScalar(Math.min(1,n/15)/n);b.g.rotation.y=Math.atan2(d.x,d.z);fall(b,dt,d.x,d.z);return}
-b.cd-=dt;b.scan=(b.scan||0)-dt;healTick(b,dt);
-if(b.scan<=0){b.scan=rnd(.25,.45);let best=b.w?G[b.w].r:0;b.t_=null;for(const t of[P2,...bots]){if(t===b||t.hp<=0||t.air||b.amigo&&(t===P2||t.amigo))continue;const d=d2(p,t.g.position)*(t===b.foe?.5:1);if(d<best&&see(eyeY(b),eyeY(t))){best=d;b.t_=t;}}
-if(b.t_&&!b.saw)b.cd=rnd(.5,1.1);b.saw=!!b.t_;
-b.loot=null;let l=60;for(const it of drops){const need=G[it.k]?!b.w||b.w==='pistola':it.k==='col'?b.arm<20:b.meds[it.k]<2;const d=d2(p,it.g.position);if(need&&d<l){l=d;b.loot=it}}}
-const t=b.t_&&b.t_.hp>0?b.t_:null;let g=null,sp=4.8,face;
-const out=Math.hypot(p.x-zone.x,p.z-zone.z)>zone.r*.92;
-if(t){face=t.g.position;if(!b.side||Math.random()<dt)b.side=pick([-1,1]);const a=Math.atan2(face.x-p.x,face.z-p.z),far=d2(p,face)>G[b.w].r*.5?.8:0;g=V(p.x+Math.cos(a)*b.side*3+Math.sin(a)*far*4,0,p.z-Math.sin(a)*b.side*3+Math.cos(a)*far*4);sp=2.8;
-if(b.cd<=0&&b.heal<=0){if(b.mag<=0){b.mag=G[b.w].mag;b.cd=1.8}else{const d=eyeY(t).add(V(0,-.45,0)).sub(eyeY(b)).normalize();d.add(V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(.045)).normalize();fireGun(b,d)}}}
-else{if(b.hp<65)useMed(b);if(out){g=V(zone.x,0,zone.z);sp=6}else if(b.loot&&drops.includes(b.loot))g=b.loot.g.position;else if(b.amigo){g=d2(p,P2.g.position)>5?P2.g.position:null;sp=6.5}else{if(d2(p,b.goal)<3||Math.random()<dt*.05){const a=rnd(0,7),r=rnd(0,Math.min(zone.r*.7,70));b.goal.set(lim(zone.x+Math.cos(a)*r,-L,L),0,lim(zone.z+Math.sin(a)*r,-L,L))}g=b.goal}if(b.heal>0)g=null}
-let v=0;if(g){let a=Math.atan2(g.x-p.x,g.z-p.z);if(b.av>0){b.av-=dt;a+=b.ad}const ox=p.x,oz=p.z;go(p,Math.sin(a)*sp*dt,Math.cos(a)*sp*dt);v=Math.hypot(p.x-ox,p.z-oz)/dt;if(v<sp*.4&&!(b.av>0)){b.av=rnd(.5,1.2);b.ad=pick([-1.6,1.6])}}
+const nav=navAtual(),ox=p.x,oz=p.z;b.cd-=dt;b.scan=(b.scan||0)-dt;healTick(b,dt);if(b.w)recarga(b,dt);
+if(b.scan<=0){b.scan=rnd(.2,.35);let best=b.w?G[b.w].r:0;b.t_=null;for(const t of[P2,...bots]){if(t===b||t.hp<=0||t.air||b.amigo&&(t===P2||t.amigo))continue;const d=d2(p,t.g.position)*(t===b.foe?.5:1);if(d<best&&enxerga(b,t)){best=d;b.t_=t}}
+if(b.t_){const q=b.t_.g.position;b.ult={x:q.x,y:q.y,z:q.z,t:now2}}else if(b.foe&&b.foe.hp>0&&b.hp<(b.hpa??100)){const q=b.foe.g.position;b.ult={x:q.x,y:q.y,z:q.z,t:now2}}b.hpa=b.hp;
+b.loot=null;let l=b.w&&b.w!=='pistola'?35:90;for(const it of drops){const need=G[it.k]?!b.w||b.w==='pistola':it.k==='col'?b.arm<20:b.meds[it.k]<2;const d=d2(p,it.g.position);if(need&&d<l&&Math.hypot(it.g.position.x-zone.x,it.g.position.z-zone.z)<zone.r){l=d;b.loot=it}}}
+const t=b.t_&&b.t_.hp>0?b.t_:null,out=Math.hypot(p.x-zone.x,p.z-zone.z)>zone.r*.9;
+if(t&&b.w&&!out){combate(b,t,dt)}
+else{b.cob=null;if(b.hp<65&&!t)useMed(b);let g=null,sp=4.8;
+if(out){if(!b.abrigoZ||Math.hypot(b.abrigoZ.x-zone.x,b.abrigoZ.z-zone.z)>zone.r*.7){const a=rnd(0,7),r=rnd(0,zone.r*.5);b.abrigoZ={x:zone.x+Math.sin(a)*r,z:zone.z+Math.cos(a)*r}}g=b.abrigoZ;sp=6}
+else if(b.loot&&drops.includes(b.loot))g=b.loot.g.position;
+else if(b.amigo){g=d2(p,P2.g.position)>5?P2.g.position:null;sp=6.5}
+else if(b.ult&&now2-b.ult.t<7&&b.w){g=b.ult;if(d2(p,g)<2)b.ult=null}
+else{if(!b.meta||d2(p,b.meta)<2||Math.hypot(b.meta.x-zone.x,b.meta.z-zone.z)>zone.r){const perto=nav.pontos.concat(cid?M3.livre:towns.map(([x,z])=>({x,z}))).filter(q=>{const d=d2(p,q);return d>10&&d<90&&Math.hypot(q.x-zone.x,q.z-zone.z)<zone.r*.8});b.meta=perto.length?pick(perto):{x:zone.x+rnd(-8,8),z:zone.z+rnd(-8,8)}}g=b.meta}
+if(b.heal>0)g=null;
+if(g){const a=seguir(b,g,sp,dt);if(a!==null)virar(b,a,dt);else if(g===b.meta&&b.rota&&!b.rota.length)b.meta=null}
+if(t&&b.w&&b.cd<=0&&b.mag>0){fireGun(b,eyeY(t).add(V(rnd(-.6,.6),-.45,rnd(-.6,.6))).sub(eyeY(b)).normalize())}}
+b.viu=!!t;
 for(const it of[...drops])if(d2(p,it.g.position)<1.3){const k=it.k;if(G[k]?!b.w||b.w==='pistola':k==='col'?b.arm<20:b.meds[k]<2){take(it);give(b,k)}}
-p.y=Math.max(piso(p.x,p.z,p.y),p.y-12*dt);const f=face||g;if(f){const a=Math.atan2(f.x-p.x,f.z-p.z),d=Math.atan2(Math.sin(a-b.g.rotation.y),Math.cos(a-b.g.rotation.y));b.g.rotation.y+=d*Math.min(1,dt*8)}anim(b,v,dt,!!t)}
+p.y=Math.max(piso(p.x,p.z,p.y),p.y-12*dt);anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,!!t)}
 function playerTick(dt){const u=P2,p=u.g.position,f=(K2.KeyW?1:0)-(K2.KeyS?1:0),s=(K2.KeyD?1:0)-(K2.KeyA?1:0),n=Math.hypot(f,s)||1,sy=Math.sin(u.yaw),cy=Math.cos(u.yaw),dx=(-sy*f+cy*s)/n,dz=(-cy*f-sy*s)/n;let tip='';
 u.cd-=dt;u.t+=dt;let bob=0;
 if(u.air==='plane'){const ok=plane.position.z<170;lamp.material.color.set(ok?0x20ff40:0xff2a1a);p.copy(plane.position);tip=ok?'LUZ VERDE — ESPAÇO para saltar':'Aguarde a luz verde';if(plane.position.z<-170)pular(u);somAr(.05,500,.09)}
@@ -728,7 +827,7 @@ const livre=Array.from({length:nx*nz},(_,i)=>{const p=centro(i),y=chao(p.x,p.z,Y
 const viz=(i,s)=>[i%nx?i-1:-1,i%nx<nx-1?i+1:-1,i-nx,i+nx].filter(k=>k>=0&&k<nx*nz&&(livre[k]||k===s));
 const caminho=(de,para)=>{const s=cel(de),f=cel(para),ant=new Int32Array(nx*nz).fill(-1),fila=[f];ant[f]=f;for(let h=0;h<fila.length&&ant[s]<0;h++)for(const k of viz(fila[h],s))if(ant[k]<0){ant[k]=fila[h];fila.push(k)}return ant[s]<0?para:centro(ant[s])};
 Q.add(g);M2={g,piso:chao,preso,raio,caminho};const nt=$b('note');if(nt)nt.textContent='';if(mode==='lobby')ok()},undefined,()=>{M2=undefined;const n=$b('note');if(n)n.textContent='Não achei o arquivo mapa2v2.glb no site.'})}
-function duelo(){carregarMapa(()=>{clearMatch();v2={t:0,fim:0,M:M2};M2.g.visible=true;domo.visible=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;mode='play';log=[];AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
+function duelo(){carregarMapa(()=>{clearMatch();v2={t:0,fim:0,espera:4,M:M2};navAtual();M2.g.visible=true;domo.visible=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;mode='play';log=[];AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
 const nasce=(u,x,z,yaw)=>{u.g.position.set(x,M2.piso(x,z,Y0+3),z);u.g.rotation.y=yaw};
 P2=soldier(0xffffff,skinSel);P2.name='Você';Object.assign(P2,{k:0,air:null,yaw:0,pitch:0,vy:0,jy:0,t:0});give(P2,'akm');nasce(P2,-3,56,Math.PI);
 const roupas=mistura();bots=[['Parceiro',0xc4deff,3,56,Math.PI,1],['Inimigo 1',0xffc4bc,-3,-56,0],['Inimigo 2',0xffc4bc,3,-56,0]].map(([n,cor,x,z,yaw,amigo],i)=>{const b=soldier(cor,roupas[i]);b.name=n;b.amigo=!!amigo;give(b,pick(['akm','mk18','smg']));nasce(b,x,z,yaw);anim(b,0,.016,false);return b});
@@ -743,13 +842,8 @@ $b('cont').textContent=antes?1+(d.t|0):d.t<5?'5 · VAI!':'';$b('sel').style.disp
 if(P2.hp>0)playerTick(dt);else{const a=bots[0].g.position;C.position.set(a.x,a.y+3,a.z+4);C.rotation.set(-.4,0,0);gunV.visible=false;$b('tip').textContent='Você caiu · assistindo seu parceiro'}
 flash.intensity*=.6;sun.target.position.copy(P2.g.position);sun.position.copy(P2.g.position).add(V(30,60,20));
 for(const b of bots){if(b.hp<=0){botTick(b,dt);continue}
-const p=b.g.position,rivais=(b.amigo?bots.filter(e=>!e.amigo):[P2,bots[0]]).filter(e=>e.hp>0).sort((m,n)=>d2(p,m.g.position)-d2(p,n.g.position));
-const t=rivais[0];if(!t||antes){anim(b,0,dt,false);continue}
-const q=t.g.position,ve=rivais.find(e=>see(eyeY(b),eyeY(e))),alvo_=ve?ve.g.position:M2.caminho(p,q),a=Math.atan2(alvo_.x-p.x,alvo_.z-p.z),ox=p.x,oz=p.z;b.cd-=dt;
-if(ve){if(!b.viu)b.cd=rnd(.5,1.1);if(Math.random()<dt)b.side=pick([-1,1]);go(p,Math.cos(a)*(b.side||1)*2.5*dt,-Math.sin(a)*(b.side||1)*2.5*dt);
-if(b.cd<=0){if(b.mag<=0){b.mag=G[b.w].mag;b.cd=1.8}else{const v=eyeY(ve).add(V(0,-.45,0)).sub(eyeY(b)).normalize();v.add(V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(.055)).normalize();fireGun(b,v)}}}
-else go(p,Math.sin(a)*4.5*dt,Math.cos(a)*4.5*dt);
-b.viu=!!ve;b.g.rotation.y=a;p.y=Math.max(M2.piso(p.x,p.z,p.y),p.y-12*dt);anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,!!ve)}
+if(antes){anim(b,0,dt,false);continue}
+iaTime(b,dt)}
 $b('dmg').style.opacity*=.9;const nos=(P2.hp>0)+(bots[0].hp>0),eles=bots.filter(b=>!b.amigo&&b.hp>0).length;
 $b('top').textContent=`SEU TIME ${nos}  x  ${eles} INIMIGOS\n${log.join('\n')}`;
 $b('hud').textContent=`❤ ${Math.max(0,Math.ceil(P2.hp))}   ${G[P2.w].n} ${P2.mag}/${G[P2.w].mag}\nParceiro ❤ ${Math.max(0,Math.ceil(bots[0].hp))}`;
@@ -778,7 +872,7 @@ g.visible=false;Q.add(g);M4={g,piso:chao,preso,raio,caminho};aviso('');if(mode==
 e=>{if(e.total)aviso('Carregando Dust 2… '+Math.round(e.loaded/e.total*100)+'%')},()=>{M4=undefined;aviso('Não achei o arquivo dust2.glb no site.')})}
 let arma4='akm';
 function duelo4(){carregar4(()=>rodada4([0,0],1))}
-function rodada4(placar,num){clearMatch();v2={t:0,fim:0,quatro:true,espera:5,M:M4,placar,num};M4.g.visible=true;domo.visible=false;sun.castShadow=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;C.fov=75;C.updateProjectionMatrix();mode='play';log=[];fire=false;AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
+function rodada4(placar,num){clearMatch();v2={t:0,fim:0,quatro:true,espera:5,M:M4,placar,num};navAtual();M4.g.visible=true;domo.visible=false;sun.castShadow=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;C.fov=75;C.updateProjectionMatrix();mode='play';log=[];fire=false;AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
 const nasce=(u,x,z,yaw)=>{u.g.position.set(x,M4.piso(x,z,Y0+16),z);u.g.rotation.y=yaw};
 P2=soldier(0xffffff,skinSel);P2.name=window.NICK||'Você';Object.assign(P2,{k:0,air:null,yaw:-.9,pitch:0,vy:0,jy:0,t:0});give(P2,arma4);nasce(P2,-33,45,2.25);
 const roupas=mistura();bots=['Rocha','Lince','Falcão','Inimigo 1','Inimigo 2','Inimigo 3','Inimigo 4'].map((n,i)=>{const amigo=i<3,b=soldier(amigo?0xc4deff:0xffc4bc,roupas[i%roupas.length]);b.name=n;b.amigo=amigo;give(b,pick(['akm','mk18','smg']));
@@ -795,15 +889,7 @@ if(P2.hp>0)playerTick(dt);else{const v=bots.find(b=>b.amigo&&b.hp>0);if(v){const
 flash.intensity*=.6;
 for(const b of bots){if(d.fim||v2!==d)return;if(b.hp<=0){botTick(b,dt);continue}
 if(antes){anim(b,0,dt,false);continue}
-const p=b.g.position,ox=p.x,oz=p.z;b.cd-=dt;b.scan=(b.scan||0)-dt;
-const rivais=(b.amigo?bots.filter(e=>!e.amigo):[P2,...bots.filter(e=>e.amigo)]).filter(e=>e.hp>0).sort((m,n)=>d2(p,m.g.position)-d2(p,n.g.position));if(!rivais.length)continue;
-if(b.scan<=0){b.scan=.2+Math.random()*.1;b.ve=rivais.find(e=>see(eyeY(b),eyeY(e)))}
-const ve=b.ve&&b.ve.hp>0?b.ve:null;let a;
-if(ve){const q=ve.g.position;a=Math.atan2(q.x-p.x,q.z-p.z);if(!b.viu)b.cd=rnd(.5,1.1);if(Math.random()<dt)b.side=pick([-1,1]);go(p,Math.cos(a)*(b.side||1)*2.5*dt,-Math.sin(a)*(b.side||1)*2.5*dt);
-if(b.cd<=0){if(b.mag<=0){b.mag=G[b.w].mag;b.cd=1.8}else{const v=eyeY(ve).add(V(0,-.45,0)).sub(eyeY(b)).normalize();v.add(V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(.055)).normalize();fireGun(b,v)}}}
-else{if(!b.passo||b.scan<.05||Math.hypot(b.passo.x-p.x,b.passo.z-p.z)<.35)b.passo=M4.caminho(p,rivais[0].g.position);a=Math.atan2(b.passo.x-p.x,b.passo.z-p.z);
-if(b.av>0){b.av-=dt;a+=b.ad}go(p,Math.sin(a)*4.5*dt,Math.cos(a)*4.5*dt);if(Math.hypot(p.x-ox,p.z-oz)<1.8*dt&&!(b.av>0)){b.av=rnd(.3,.7);b.ad=pick([-1.4,1.4])}}
-b.viu=!!ve;b.g.rotation.y=a;p.y=Math.max(M4.piso(p.x,p.z,p.y),p.y-12*dt);anim(b,Math.hypot(p.x-ox,p.z-oz)/(dt||1),dt,!!ve)}
+iaTime(b,dt)}
 if(v2!==d)return;
 $b('dmg').style.opacity*=.9;const nos=(P2.hp>0?1:0)+bots.filter(b=>b.amigo&&b.hp>0).length,eles=bots.filter(b=>!b.amigo&&b.hp>0).length;
 $b('top').textContent=`SEU TIME  ${d.placar[0]}  x  ${d.placar[1]}  INIMIGOS\nRodada ${d.num} · vence quem fizer 4 · vivos ${nos} x ${eles}\n${log.join('\n')}`;

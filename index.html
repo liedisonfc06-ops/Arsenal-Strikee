@@ -718,7 +718,7 @@ if(base.length){const passo=Math.max(1,base.length/1500|0),amostra=base.filter((
 function andar(p,dx,dz){for(const[u,v]of[[dx,dz],[dx,0],[0,dz]]){if(!u&&!v)continue;const x=p.x+u,z=p.z+v,y=piso_(x,z,p.y);if(y-p.y<.9&&!preso_(x,z,y)){p.x=x;p.z=z;if(y>p.y)p.y=y;return true}}return false}
 return{rota,reta,andar,perto,ponto,pontos,total:fila.length}}
 function navAtual(){
-if(v2){const M=v2.M;if(!M.nav){const q=v2.quatro,y=Y0+(q?16:3),s=q?[[-31,45],[34,-40]]:[[0,v2.z],[0,-v2.z]];M.nav=criarNav(M.piso,M.preso,-70,70,-70,70,q?.7:.8,s.map(([x,z])=>({x,z,y:M.piso(x,z,y)})))}return M.nav}
+if(v2){const M=v2.M;if(!M.nav){const q=v2.quatro,y=v2.y0||Y0+(q?16:3),s=q?[[-31,45],[34,-40]]:[[0,v2.z],[0,-v2.z]];M.nav=criarNav(M.piso,M.preso,-70,70,-70,70,q?.7:.8,s.map(([x,z])=>({x,z,y:M.piso(x,z,y)})))}return M.nav}
 if(cid){if(!M3.nav)M3.nav=criarNav(M3.piso,M3.preso,-110,110,-90,90,.8,M3.livre.map(p=>({x:p.x,z:p.z,y:0})));return M3.nav}
 if(!vale.nav){const s=[];for(let x=-L+1;x<L;x+=6)for(let z=-L+1;z<L;z+=6)s.push({x,z,y:H(x,z)});
 const n=1200,R_=L,m=new Uint8Array((2*R_)**2);for(const b of walls){if(b.roof||b.y0>1)continue;for(let x=Math.floor(b.x-b.w-.45);x<=b.x+b.w+.45;x++)for(let z=Math.floor(b.z-b.d-.45);z<=b.z+b.d+.45;z++)if(Math.abs(x+.5-b.x)<b.w+.45&&Math.abs(z+.5-b.z)<b.d+.45&&x>=-R_&&z>=-R_&&x<R_&&z<R_)m[(x+R_)*2*R_+z+R_]=1}
@@ -894,20 +894,20 @@ const preso=(x,z,y)=>{const b_=bloco(y);return[[0,0],[.4,0],[-.4,0],[0,.4],[0,-.
 const raio=(o,v,max)=>{for(let t=.2;t<max;t+=.25)if(solido(o.x+v.x*t,o.y+v.y*t,o.z+v.z*t))return t;return max};
 // grade de caminhos: espalha a partir da base para saber por onde dá para andar
 const nx=Math.ceil(bb.max.x-lo.x),nz=Math.ceil(bb.max.z-lo.z),cel=p=>lim(p.x-lo.x|0,0,nx-1)+nx*lim(p.z-lo.z|0,0,nz-1),alt=new Float32Array(nx*nz).fill(NaN),volta=Array.from({length:nx*nz},()=>[]);
-const ini=cel({x:0,z:19});alt[ini]=chao(0,19,lo.y+2.5);const fila=[ini];
+const ini=cel({x:0,z:19});alt[ini]=chao(0,19,lo.y+.75);const fila=[ini];
 for(let h=0;h<fila.length;h++){const i=fila[h],y=alt[i];for(const k of[i%nx?i-1:-1,i%nx<nx-1?i+1:-1,i-nx,i+nx]){if(k<0||k>=nx*nz)continue;const x=lo.x+k%nx+.5,z=lo.z+(k/nx|0)+.5,yk=chao(x,z,y);
 if(y-yk>3||preso(x,z,yk))continue;if(isNaN(alt[k])){alt[k]=yk;fila.push(k)}if(Math.abs(alt[k]-yk)<.6)volta[k].push(i)}}
 const caminho=(de,para)=>{const s=cel(de),f=cel(para),ant=new Int32Array(nx*nz).fill(-1),l=[f];ant[f]=f;for(let h=0;h<l.length&&ant[s]<0;h++)for(const k of volta[l[h]])if(ant[k]<0){ant[k]=l[h];l.push(k)}const n=ant[s];return n<0?para.clone():V(lo.x+n%nx+.5,0,lo.z+(n/nx|0)+.5)};
 g.visible=false;Q.add(g);ML={g,piso:chao,preso,raio,caminho};aviso('');if(mode==='lobby')ok()},
 e=>{if(e.total)aviso('Carregando mapa… '+Math.round(e.loaded/e.total*100)+'%')},()=>{ML=undefined;aviso('Não achei o arquivo lonewolf2v2.glb no site.')})}
 const qualMapa=()=>window.salaMapa||mapa2;
-function duelo(){const lw=qualMapa()==='lw';(lw?carregarLW:carregarMapa)(()=>{const M=lw?ML:M2,Z=lw?19:56;clearMatch();v2={t:0,fim:0,espera:4,M,z:Z};navAtual();M.g.visible=true;domo.visible=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;mode='play';log=[];AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
-const nasce=(u,x,z,yaw)=>{u.g.position.set(x,M.piso(x,z,Y0+3),z);u.g.rotation.y=yaw;const p=u.g.position;for(let i=1;lw&&i<30&&M.preso(p.x,p.z,p.y);i++)p.x=x+(i%2?i:-i)*.25};
+function duelo(){const lw=qualMapa()==='lw';(lw?carregarLW:carregarMapa)(()=>{const M=lw?ML:M2,Z=lw?19.9:56,Yn=Y0+(lw?.75:3);clearMatch();v2={t:0,fim:0,espera:4,M,z:Z,y0:lw?Yn:0};navAtual();M.g.visible=true;domo.visible=false;Q.background=new THREE.Color(0x9fc4e8);Q.fog=null;C.far=600;mode='play';log=[];AC=AC||new AudioContext();AC.resume();ligarSom();C.add(arms);
+const nasce=(u,x,z,yaw)=>{u.g.position.set(x,M.piso(x,z,Yn),z);u.g.rotation.y=yaw;const p=u.g.position;for(let i=1;lw&&i<30&&M.preso(p.x,p.z,p.y);i++)p.x=x+(i%2?i:-i)*.25};
 P2=soldier(0xffffff,skinSel);P2.name='Você';Object.assign(P2,{k:0,air:null,yaw:0,pitch:0,vy:0,jy:0,t:0});give(P2,'akm');nasce(P2,-3,Z,Math.PI);
 const roupas=mistura();roupas[1]='pgl';bots=[['Parceiro',0xc4deff,3,Z,Math.PI,1],['Inimigo 1',0xffc4bc,-3,-Z,0],['Inimigo 2',0xffc4bc,3,-Z,0]].map(([n,cor,x,z,yaw,amigo],i)=>{const b=soldier(cor,roupas[i]);b.name=n;b.amigo=!!amigo;give(b,pick(['akm','mk18','smg']));nasce(b,x,z,yaw);anim(b,0,.016,false);return b});
 ui.innerHTML=`<div id=b_dmg style="inset:0;background:#c00;opacity:0"></div><div id=b_x style="left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px">+</div><div id=b_top style="left:50%;top:10px;transform:translateX(-50%);text-align:center;white-space:pre"></div>
 <div id=b_cont style="left:50%;top:18%;transform:translateX(-50%);font-size:90px"></div><div id=b_sel style="left:50%;top:64%;transform:translateX(-50%);display:flex;gap:6px">${ARMAS.map((k,i)=>`<button class=bx style="position:static" id=b_w${i}>${i+1} ${G[k].n}</button>`).join('')}</div>
-<div id=b_hud style="left:50%;bottom:14px;transform:translateX(-50%);text-align:center;white-space:pre"></div><div id=b_tip style="left:50%;top:58%"></div><button id=b_out style="right:12px;top:12px">✕ Sair (L)</button><div style="left:12px;bottom:6px;font-size:10px">Mapa: CodeBlooded · CC BY 4.0</div>`;
+<div id=b_hud style="left:50%;bottom:14px;transform:translateX(-50%);text-align:center;white-space:pre"></div><div id=b_tip style="left:50%;top:58%"></div><button id=b_out style="right:12px;top:12px">✕ Sair (L)</button><div style="left:12px;bottom:6px;font-size:10px">${lw?'':'Mapa: CodeBlooded · CC BY 4.0'}</div>`;
 ARMAS.forEach((k,i)=>$b('w'+i).onclick=()=>give(P2,k));$b('out').onclick=lobby})}
 function dueloTick(dt){if(v2.quatro)return tick4(dt);const d=v2;if(d.fim)return;d.t+=dt;const antes=d.t<4;
 if(antes){for(const k in K2)K2[k]=false;fire=false}
@@ -1037,20 +1037,20 @@ const mpErro=m=>{const e=document.querySelector('#mp .erro');e&&(e.textContent=m
 function mpSair(){window.salaMapa=null;const p=MP.peer;MP.papel=null;MP.peer=null;MP.conns.clear();MP.host=null;MP.sala=null;MP.pendente=null;clearInterval(MP.espera);p&&p.destroy();mpSome()}
 function comPeer(ok){if(window.Peer)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>mpErro('Não consegui carregar o multiplayer. Confira a internet.');document.head.append(s)}
 const temMapa=modo=>modo===4?!!M4:!!(qualMapa()==='lw'?ML:M2);
-function quandoMapa(modo,ok){const pede=()=>modo===4?carregar4(()=>{}):(qualMapa()==='lw'?carregarLW:carregarMapa)(()=>{});if(temMapa(modo))return ok();pede();clearInterval(MP.espera);MP.espera=setInterval(()=>{if(temMapa(modo)){clearInterval(MP.espera);ok()}},250)}
+function quandoMapa(modo,ok){const pede=()=>modo===4?carregar4(()=>{}):(qualMapa()==='lw'?carregarLW:carregarMapa)(()=>{});if(temMapa(modo))return ok();pede();clearInterval(MP.espera);MP.espera=setInterval(()=>{if(temMapa(modo)){clearInterval(MP.espera);ok()}else if((modo===4?M4:qualMapa()==='lw'?ML:M2)===undefined){clearInterval(MP.espera);mpErro('Não achei o arquivo '+(modo===4?'dust2':qualMapa()==='lw'?'lonewolf2v2':'mapa2v2')+'.glb no site.')}},250)}
 function mpMenu(){mpSair();mpPainel(`<h2>MULTIPLAYER</h2><div class=l>
 <div class=col><b>CRIAR SALA</b><label>Nome da sala</label><input id=mp_n maxlength=16 value="Sala de ${limpa(window.NICK)||'jogador'}">
-<label>Modo</label><div class=l><button id=mp_4 class=ok>4 vs 4 · Dust 2</button><button id=mp_2>2 vs 2</button></div><div class=l><button id=mp_c class=ok>CRIAR SALA</button></div></div>
+<label>Modo</label><div class=l><button id=mp_4 class=ok>4 vs 4 · Dust 2</button><button id=mp_mc>2 vs 2 · Mapa antigo</button><button id=mp_lw>2 vs 2 · Lone Wolf</button></div><div class=l><button id=mp_c class=ok>CRIAR SALA</button></div></div>
 <div class=col><b>ENTRAR EM UMA SALA</b><label>ID da sala (4 números)</label><input id=mp_i inputmode=numeric maxlength=4 placeholder="0000"><div class=l><button id=mp_e class=ok>ENTRAR</button></div></div></div>
 <div class=erro></div><div class=l><button id=mp_v>⮐ Voltar</button></div>`);
-const q=i=>document.getElementById('mp_'+i);let modo=4;const escolhe=m=>{modo=m;q('4').className=m===4?'ok':'';q('2').className=m===2?'ok':''};
-q('4').onclick=()=>escolhe(4);q('2').onclick=()=>escolhe(2);q('v').onclick=mpSome;
-q('c').onclick=()=>{const nome=limpa(q('n').value);if(!nome)return mpErro('Digite o nome da sala.');mpErro('Criando sala…');comPeer(()=>criar(nome,modo,0))};
+const q=i=>document.getElementById('mp_'+i);let modo=4,mapa='mc';const escolhe=(m,k)=>{modo=m;mapa=k;for(const i of['4','mc','lw'])q(i).className=i===(m===4?'4':k)?'ok':''};
+q('4').onclick=()=>escolhe(4,'mc');q('mc').onclick=()=>escolhe(2,'mc');q('lw').onclick=()=>escolhe(2,'lw');q('v').onclick=mpSome;
+q('c').onclick=()=>{const nome=limpa(q('n').value);if(!nome)return mpErro('Digite o nome da sala.');mpErro('Criando sala…');comPeer(()=>criar(nome,modo,0,mapa))};
 q('e').onclick=()=>{const id=q('i').value.trim();if(!/^\d{4}$/.test(id))return mpErro('O ID tem 4 números.');mpErro('Procurando a sala…');comPeer(()=>entrar(id))}}
 // ---- dono da sala ----
-function criar(nome,modo,tentativa){const id=String(1000+Math.random()*9000|0),peer=new Peer(PRE+id);MP.peer=peer;
-peer.on('open',()=>{if(MP.peer!==peer)return;MP.papel='dono';MP.eu='dono';window.salaMapa=mapa2;MP.sala={id,nome,modo,mapa:mapa2,jogando:false,pessoas:[{k:'dono',nick:limpa(window.NICK)||'Dono',sk:skinSel,eq:0,ok:false}]};quandoMapa(modo,()=>{if(MP.peer!==peer)return;MP.sala.pessoas[0].ok=true;avisaSala()});avisaSala()});
-peer.on('error',e=>{if(MP.peer!==peer)return;if(e.type==='unavailable-id'&&tentativa<5){peer.destroy();criar(nome,modo,tentativa+1)}else mpErro('Não consegui criar a sala. Tente de novo.')});
+function criar(nome,modo,tentativa,mapa){const id=String(1000+Math.random()*9000|0),peer=new Peer(PRE+id);MP.peer=peer;
+peer.on('open',()=>{if(MP.peer!==peer)return;MP.papel='dono';MP.eu='dono';window.salaMapa=mapa;MP.sala={id,nome,modo,mapa,jogando:false,pessoas:[{k:'dono',nick:limpa(window.NICK)||'Dono',sk:skinSel,eq:0,ok:false}]};quandoMapa(modo,()=>{if(MP.peer!==peer)return;MP.sala.pessoas[0].ok=true;avisaSala()});avisaSala()});
+peer.on('error',e=>{if(MP.peer!==peer)return;if(e.type==='unavailable-id'&&tentativa<5){peer.destroy();criar(nome,modo,tentativa+1,mapa)}else mpErro('Não consegui criar a sala. Tente de novo.')});
 peer.on('connection',c=>{c.on('data',m=>MP.peer===peer&&doConvidado(c,m));c.on('close',()=>MP.peer===peer&&saiu(c.peer))})}
 const paraTodos=(o,menos)=>{for(const[k,c]of MP.conns)if(k!==menos&&c.open)c.send(o)};
 const noTime=eq=>MP.sala.pessoas.filter(p=>p.eq===eq).length;

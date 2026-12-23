@@ -987,7 +987,7 @@ const mpCss=document.createElement('style');mpCss.textContent=`
 #mp .vaga{background:#ffffff14;border-radius:4px;padding:8px;text-align:center;margin-top:5px}#mp .vaga.eu{background:#8a7440}#mp .vaga.bot{color:#7f8b97}
 #mp .id{font:900 34px system-ui;letter-spacing:8px;color:#ffc21a}#mp .erro{color:#ff7a6b;min-height:18px;margin-top:8px}`;
 document.head.append(mpCss);
-function mpPainel(html){let d=document.getElementById('mp');if(!d){d=document.createElement('div');d.id='mp';document.body.append(d);for(const t of['keydown','keyup','mousedown','mouseup'])d.addEventListener(t,e=>e.stopPropagation())}d.innerHTML=`<div class=cx>${html}</div>`;return d}
+function mpPainel(html){let d=document.getElementById('mp');if(!d){d=document.createElement('div');d.id='mp';document.documentElement.append(d);for(const t of['keydown','keyup','mousedown','mouseup'])d.addEventListener(t,e=>e.stopPropagation())}d.innerHTML=`<div class=cx>${html}</div>`;return d}
 const mpSome=()=>{const d=document.getElementById('mp');d&&d.remove()};
 const mpErro=m=>{const e=document.querySelector('#mp .erro');e&&(e.textContent=m)};
 function mpSair(){const p=MP.peer;MP.papel=null;MP.peer=null;MP.conns.clear();MP.host=null;MP.sala=null;MP.pendente=null;clearInterval(MP.espera);p&&p.destroy();mpSome()}

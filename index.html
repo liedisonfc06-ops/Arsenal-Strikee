@@ -402,7 +402,7 @@ stance=function(g,b,ph,amp){const x=b.mx,e=b.anda;if(!e){stance0(g,b,ph,amp);ret
 const now=performance.now(),s=b.st||(b.st={last:now,p:g.position.clone(),r:0,c:0,t:0,v:0}),dt=Math.min((now-s.last)/1000,.1);s.last=now;
 const p=g.position,dx=p.x-s.p.x,dz=p.z-s.p.z;s.p.copy(p);const a=g.rotation.y,n=Math.hypot(dx,dz)||1,fw=(dx*Math.sin(a)+dz*Math.cos(a))/n,side=(dx*Math.cos(a)-dz*Math.sin(a))/n;
 const vel=dt>0?Math.hypot(dx,dz)/dt:0;if(vel<30)s.v+=(vel-s.v)*Math.min(1,dt*8);
-const moving=amp>.15&&s.v>.3,str=!!x&&moving&&Math.abs(side)>Math.abs(fw)*1.2,combate=now-(g.userData.mira||-1e9)<1200;
+const moving=amp>.15&&s.v>.3,str=false,combate=now-(g.userData.mira||-1e9)<1200;
 s.r+=((moving&&!str&&(s.v>6.2||combate||g.userData.semNovo)?1:0)-s.r)*Math.min(1,dt*10);s.c+=((combate?1:0)-s.c)*Math.min(1,dt*10);if(s.r<.002)s.r=0;
 if(s.r)s.t=(s.t+dt/CORRIDA.d*Math.max(.7,Math.min(1.4,s.v/5.4))*(fw<-.3?-1:1)+1)%1;
 // pose de base (parado / andando de lado) e, por cima, a corrida
@@ -418,7 +418,7 @@ s.m=(s.m||0)+((moving?1:0)-(s.m||0))*Math.min(1,dt*8);s.sp=moving?0:(s.sp??99)+d
 if(nw>.002){const A_=P_+'Anda',B_=P_+'Para';s.tw=((s.tw||0)+dt/e.m.ag[A_].d*Math.max(.8,Math.min(1.7,s.v/2.2))*(fw<-.3?-1:1)+1)%1;
 hyN=ANDA.agachado(e,{[A_]:s.tw,[B_]:Math.min(s.sp*1.8/e.m.ag[B_].d,1-1/e.m.ag[B_].hy.length)},{[A_]:s.m,[B_]:1-s.m},nw,e.soPernas?/Leg|Foot|Toe|Hips/:str?/^(?!.*(Leg|Foot|Toe|Hips))/:null)}
 s.a=(s.a||0)+((g.userData.ag?1:0)-(s.a||0))*Math.min(1,dt*9);if(s.a<.002)s.a=0;let hyAg=0;
-if(s.a){const modo=!moving?'parado':Math.abs(side)>Math.abs(fw)*1.2?'lado':'frente';s.w=s.w||{frente:0,parado:1,lado:0};s.fase=s.fase||{frente:0,parado:0,lado:0};
+if(s.a){const modo=!moving?'parado':'frente';s.w=s.w||{frente:0,parado:1,lado:0};s.fase=s.fase||{frente:0,parado:0,lado:0};
 for(const k in s.w)s.w[k]+=((k===modo?1:0)-s.w[k])*Math.min(1,dt*10);
 const ritmo=Math.max(.7,Math.min(1.8,s.v/1.8)),passo=(k,v)=>s.fase[k]=(s.fase[k]+dt/e.m.ag[k].d*v%1+1)%1;
 // a animação anda para a direita; para a esquerda ela toca ao contrário
@@ -1375,7 +1375,7 @@ if(e.nomes){els.arma1.innerHTML=`<span>${e.nomes[0]||'1'}</span>`;els.arma2.inne
 const l=JSON.stringify(e.escolher||[]);if(l!==listaArmas){listaArmas=l;armas.innerHTML='';(e.escolher||[]).forEach((n,i)=>{const b=el('button',null,armas);b.textContent=n;b.onclick=()=>toca('Digit'+(e.teclas?e.teclas[i]:i+1))})}},120);
 addEventListener('resize',desenha);addEventListener('blur',()=>{if(visivel)solta()});
 // botão de configurações criado fora do jogo (settings.js): no celular vai mais para cima, longe do PULAR
-let achadas=[],buscas=0;function sobeConfig(){if(aparelho!=='celular')return;achadas=achadas.filter(b=>b.isConnected);for(const b of achadas.length||buscas++>15?achadas:document.querySelectorAll('body *')){if(b.closest('#toque,#mp,#conta,#escolha,#ui,#ov,canvas'))continue;
+let achadas=[],buscas=0;function sobeConfig(){if(aparelho!=='celular')return;achadas=achadas.filter(b=>b.isConnected);for(const b of achadas.length||buscas++%5?achadas:document.querySelectorAll('body *')){if(b.closest('#toque,#mp,#conta,#escolha,#ui,#ov,canvas'))continue;
 const txt=((b.id||'')+' '+(typeof b.className==='string'?b.className:'')+' '+(b.title||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.children.length?'':b.textContent)).toLowerCase();if(!/⚙|config|setting|ajuste|opç/.test(txt))continue;
 if(!b.dataset.eng){if(getComputedStyle(b).position!=='fixed'&&getComputedStyle(b).position!=='absolute')continue;const r=b.getBoundingClientRect();if(!r.width||r.width>innerWidth*.4||r.height>innerHeight*.4||r.top+r.height/2<innerHeight*.3)continue;b.dataset.eng=1}if(!achadas.includes(b))achadas.push(b);
 const noLobby=window.BR&&document.querySelector('#brui #b_play'),poe=(k,v)=>b.style.setProperty(k,v,'important');

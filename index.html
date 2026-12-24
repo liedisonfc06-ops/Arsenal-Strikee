@@ -1384,7 +1384,7 @@ setInterval(sobeConfig,700);
 // ---- escolha do aparelho ----
 function usar(a){aparelho=a;grava('aparelho',a);const cel=a==='celular';document.body.classList.toggle('celular',cel);
 const d=document.getElementById('d');if(cel&&d)d.innerHTML=d.innerHTML.replace('Precisa de teclado e mouse.','No celular, use os botões na tela.');
-if(cel){Element.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};try{R.setPixelRatio(Math.min(devicePixelRatio,.85));R.setSize(innerWidth,innerHeight)}catch(e){}}
+if(cel){Element.prototype.requestPointerLock=function(){};document.exitPointerLock=function(){};try{R.setPixelRatio(Math.min(devicePixelRatio,1.15));R.setSize(innerWidth,innerHeight)}catch(e){}}
 else{solta();visivel=false;tela.style.display='none'}}
 function telaCheia(){try{const q=document.documentElement.requestFullscreen();q&&q.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 window.ehCelular=()=>aparelho==='celular';
@@ -1434,7 +1434,7 @@ new MutationObserver(l=>{if(l.some(m=>m.target.id==='brui'||m.target===document.
 // ===== celular: mais quadros por segundo =====
 (()=>{
 const desenha=R.render.bind(R),F=new THREE.Vector3(),D=new THREE.Vector3(),ocultos=[],feitas=new WeakSet(),boneco=new WeakMap();
-let n=0,soma=0,antes=0,escala=.85,sombraTirada=new WeakSet();
+let n=0,soma=0,antes=0,escala=1.15,sombraTirada=new WeakSet();
 const ehBoneco=o=>{let v=boneco.get(o);if(v===undefined){v=false;o.traverse(c=>{if(c.isSkinnedMesh)v=true});boneco.set(o,v)}return v};
 function reduz(t){if(!t||feitas.has(t))return;const i=t.image;if(!i||!i.width)return;feitas.add(t);if(Math.max(i.width,i.height)<=1024)return;
 const k=1024/Math.max(i.width,i.height),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);t.image=c;t.needsUpdate=true}
@@ -1444,7 +1444,7 @@ R.shadowMap.enabled=false;
 if(n++%60===0)cena.traverse(o=>{if(!o.material)return;for(const m of[].concat(o.material)){reduz(m.map);if(!sombraTirada.has(m)){sombraTirada.add(m);m.needsUpdate=true}}});
 // resolução automática: baixa se o jogo engasgar, sobe de novo se sobrar
 const agora=performance.now();if(antes&&agora-antes<250)soma+=agora-antes;antes=agora;
-if(n%90===0){const ms=soma/90;soma=0;const nova=ms>27?Math.max(.55,escala-.1):ms<18?Math.min(.9,escala+.05):escala;if(nova!==escala){escala=nova;R.setPixelRatio(Math.min(devicePixelRatio,escala));R.setSize(innerWidth,innerHeight)}}
+if(n%90===0){const ms=soma/90;soma=0;const nova=ms>27?Math.max(.9,escala-.05):ms<18?Math.min(1.3,escala+.05):escala;if(nova!==escala){escala=nova;R.setPixelRatio(Math.min(devicePixelRatio,escala));R.setSize(innerWidth,innerHeight)}}
 // não desenha bonecos que estão atrás de você ou muito longe
 cam.getWorldDirection(F);for(const o of cena.children){if(!o.visible||!ehBoneco(o))continue;D.copy(o.position).sub(cam.position);const d=D.length();if(d>170||(d>6&&D.dot(F)<-.15*d)){o.visible=false;ocultos.push(o)}}
 desenha(cena,cam);for(const o of ocultos)o.visible=true;ocultos.length=0};

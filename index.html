@@ -1377,8 +1377,9 @@ addEventListener('resize',desenha);addEventListener('blur',()=>{if(visivel)solta
 // botão de configurações criado fora do jogo (settings.js): no celular vai mais para cima, longe do PULAR
 function sobeConfig(){if(aparelho!=='celular')return;for(const b of document.querySelectorAll('body *')){if(b.closest('#toque,#mp,#conta,#escolha,#ui,#ov,canvas'))continue;
 const txt=((b.id||'')+' '+(typeof b.className==='string'?b.className:'')+' '+(b.title||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.children.length?'':b.textContent)).toLowerCase();if(!/⚙|config|setting|ajuste|opç/.test(txt))continue;
-if(getComputedStyle(b).position!=='fixed'&&getComputedStyle(b).position!=='absolute')continue;const r=b.getBoundingClientRect();if(!r.width||r.width>innerWidth*.4||r.height>innerHeight*.4||r.top+r.height/2<innerHeight*.3)continue;
-b.style.setProperty('top',Math.round(innerHeight*.24-r.height/2)+'px','important');b.style.setProperty('bottom','auto','important')}}
+if(!b.dataset.eng){if(getComputedStyle(b).position!=='fixed'&&getComputedStyle(b).position!=='absolute')continue;const r=b.getBoundingClientRect();if(!r.width||r.width>innerWidth*.4||r.height>innerHeight*.4||r.top+r.height/2<innerHeight*.3)continue;b.dataset.eng=1}
+const noLobby=window.BR&&document.querySelector('#brui #b_play'),poe=(k,v)=>b.style.setProperty(k,v,'important');
+poe('top',noLobby?'6px':'24vh');poe('bottom','auto');poe('left','auto');poe('right',noLobby?'calc(2vw + 196px)':'2vw');poe('transform',noLobby?'scale(.7)':'none');poe('transform-origin','top right')}}
 setInterval(sobeConfig,700);
 // ---- escolha do aparelho ----
 function usar(a){aparelho=a;grava('aparelho',a);const cel=a==='celular';document.body.classList.toggle('celular',cel);
@@ -1393,6 +1394,40 @@ window.botoesAparelho=ui=>{const novo=(t,top,f)=>{const b=document.createElement
 if(aparelho==='celular'){novo('🎮 Configurar HUD',14,abre);novo('⛶ Tela cheia',23,telaCheia)}
 novo(aparelho==='celular'?'🖥️ Mudar para PC':'📱 Mudar para celular',aparelho==='celular'?32:14,()=>window.escolherAparelho(()=>window.lobbyBR&&lobbyBR()))};
 if(aparelho)usar(aparelho);
+})();
+</script>
+<script>
+// ===== celular: lobby organizado e textos menores =====
+(()=>{
+const css=document.createElement('style'),L='body.celular #brui ';
+const col=(c,lado,top,extra='')=>`${L}.${c}{${lado}:2vw!important;${lado==='left'?'right':'left'}:auto!important;top:${top}px!important;bottom:auto!important;width:190px!important;height:32px!important;${extra}}`;
+css.textContent=`
+${L}.m{box-sizing:border-box;padding:0 6px!important;font-size:12px!important;line-height:1.15;overflow:hidden}
+${col('m-nome','left',6,'height:40px!important;padding-top:5px!important;')}
+${col('m-mp','left',52)}${col('m-x1','left',88)}${col('m-4v4','left',124)}
+${col('m-2v2','left',160,'width:118px!important;')}
+${L}.m-mapa{left:calc(2vw + 122px)!important;right:auto!important;top:160px!important;bottom:auto!important;width:68px!important;height:32px!important}
+${col('m-treino','left',196)}
+${col('m-moeda','right',6)}${col('m-hud','right',42)}${col('m-tela','right',76)}${col('m-pc','right',110)}
+${L}.play{right:2vw!important;bottom:8px!important;width:220px!important;height:72px!important;font-size:28px!important;padding:0!important}
+${L}.play small{font-size:10px!important}
+${L}#b_mp0,${L}#b_mp1{bottom:86px!important;width:108px!important;height:32px!important}
+${L}#b_mp0{right:calc(2vw + 112px)!important}${L}#b_mp1{right:2vw!important}
+${L}#b_t0,${L}#b_t1,${L}#b_t2,${L}#b_t3{bottom:8px!important;height:34px!important}
+${L}.m-credito{left:2vw!important;bottom:45px!important;font-size:8px!important}
+${L}#b_note{bottom:58px!important;font-size:11px}
+/* nomes de quem eliminou quem: menores em todos os modos (a 1ª linha é o placar) */
+${L}#b_top{font-size:8px!important;line-height:1.25;top:4px!important}
+${L}#b_top::first-line{font-size:12px}
+/* treinamento */
+${L}#b_st{font-size:8px!important;border-spacing:6px 0!important;top:4px!important}
+${L}#b_st th{font-size:8px}
+${L}#b_out,${L}#b_zero{padding:5px 8px!important;font-size:11px!important;right:8px!important}
+${L}#b_out{top:8px!important}${L}#b_zero{top:40px!important}`;
+document.head.append(css);
+const NOMES=[['PASSE DE','m-nome'],['🪙','m-moeda'],['MULTIPLAYER','m-mp'],['X1 ·','m-x1'],['4 vs 4','m-4v4'],['2 vs 2','m-2v2'],['🗺️','m-mapa'],['TREINAMENTO','m-treino'],['Configurar HUD','m-hud'],['Tela cheia','m-tela'],['Mudar para','m-pc'],['Karambit:','m-credito']];
+const marca=()=>{const ui=document.getElementById('brui');if(!ui||!ui.querySelector('#b_play'))return;for(const e of ui.children){const n=NOMES.find(([t])=>e.textContent.includes(t));if(n&&!e.classList.contains(n[1]))e.classList.add('m',n[1])}};
+new MutationObserver(marca).observe(document.documentElement,{childList:true,subtree:true});marca();
 })();
 </script>
 <script src="settings.js"></script>
